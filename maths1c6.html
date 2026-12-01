@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STPM Mathematics (T) — Topic 6: Vectors and Geometry</title>
+<style>
+  :root {
+    --bg: #f7f9fc;
+    --card: #ffffff;
+    --ink: #1f2937;
+    --muted: #5b6472;
+    --accent: #0b63c5;
+    --accent-soft: #e8f1fc;
+    --border: #d9e2ef;
+    --warn: #b45309;
+    --warn-bg: #fff7ed;
+    --formula-bg: #f3f6fb;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.65;
+    font-size: 16px;
+  }
+  header {
+    background: linear-gradient(135deg, #0b63c5, #084a94);
+    color: #fff;
+    padding: 36px 20px 30px;
+    text-align: center;
+  }
+  header h1 { margin: 0 0 8px; font-size: 1.9rem; letter-spacing: .3px; }
+  header p { margin: 0; opacity: .92; font-size: .98rem; }
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 26px 18px 60px;
+  }
+  nav.toc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    margin-bottom: 26px;
+  }
+  nav.toc h2 { margin: 0 0 10px; font-size: 1.1rem; color: var(--accent); }
+  nav.toc ol { margin: 0; padding-left: 20px; }
+  nav.toc li { margin: 4px 0; }
+  nav.toc a { color: var(--ink); text-decoration: none; border-bottom: 1px dashed transparent; }
+  nav.toc a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px 24px;
+    margin-bottom: 26px;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, .04);
+  }
+  h2 {
+    margin: 0 0 6px;
+    font-size: 1.35rem;
+    color: var(--accent);
+    border-bottom: 2px solid var(--accent-soft);
+    padding-bottom: 8px;
+  }
+  h3 {
+    margin: 22px 0 8px;
+    font-size: 1.08rem;
+    color: #0f3d78;
+  }
+  h3 .tag {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: .74rem;
+    font-weight: 700;
+    border-radius: 20px;
+    padding: 2px 9px;
+    margin-right: 7px;
+    vertical-align: 2px;
+  }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0 8px 4px; padding-left: 22px; }
+  li { margin: 4px 0; }
+
+  .formula {
+    background: var(--formula-bg);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 11px 15px;
+    margin: 11px 0;
+    font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+    font-size: 1.04rem;
+    overflow-x: auto;
+  }
+  .formula.center { text-align: center; }
+  .note {
+    background: var(--warn-bg);
+    border-left: 4px solid var(--warn);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 11px 0;
+    color: #7c2d12;
+    font-size: .95rem;
+  }
+  .note strong { color: var(--warn); }
+  .ops {
+    background: #f0fdf4;
+    border-left: 4px solid #15803d;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 11px 0;
+    color: #14532d;
+    font-size: .95rem;
+  }
+  .ops strong { color: #15803d; }
+  .pill {
+    display: inline-block;
+    background: #eef2f7;
+    color: var(--muted);
+    border-radius: 20px;
+    padding: 1px 10px;
+    font-size: .8rem;
+    margin-left: 6px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: .94rem;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: var(--accent-soft); color: #0f3d78; }
+  tr:nth-child(even) td { background: #fafcff; }
+  .matrix {
+    display: inline-flex;
+    align-items: center;
+    font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+  }
+  .matrix .bracket {
+    font-size: 2.6rem;
+    line-height: 1;
+    font-weight: 200;
+    color: #334155;
+  }
+  .matrix .rows {
+    display: inline-grid;
+    gap: 2px;
+    padding: 0 4px;
+    text-align: center;
+  }
+  code {
+    background: #eef2f7;
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-size: .9em;
+  }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: .86rem;
+    padding: 10px 18px 40px;
+  }
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.35rem; }
+    section { padding: 18px 16px; }
+    .formula { font-size: .96rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>STPM Mathematics (T) 954</h1>
+  <p>Topic 6 — Vectors and Geometry &nbsp;|&nbsp; Complete Notes with Formulas, Operations &amp; Pitfalls</p>
+</header>
+
+<main>
+
+  <!-- TABLE OF CONTENTS -->
+  <nav class="toc" aria-label="Table of contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#sec61">6.1 Vectors in Three Dimensions</a>
+        <ol>
+          <li><a href="#s61a">(a) Directed line segments &amp; base vectors</a></li>
+          <li><a href="#s61b">(b) Magnitude &amp; unit vector</a></li>
+          <li><a href="#s61c">(c) Addition, subtraction &amp; scalar multiplication</a></li>
+          <li><a href="#s61d">(d) Ratio theorem &amp; collinearity</a></li>
+          <li><a href="#s61e">(e) Scalar (dot) product</a></li>
+          <li><a href="#s61f">(f) Vector (cross) product</a></li>
+        </ol>
+      </li>
+      <li><a href="#sec62">6.2 Three-Dimensional Vector Geometry</a>
+        <ol>
+          <li><a href="#s62a">(a) Vector equation of a line</a></li>
+          <li><a href="#s62b">(b) Vector equation of a plane</a></li>
+          <li><a href="#s62c">(c) Vector ↔ Cartesian conversion</a></li>
+          <li><a href="#s62d">(d) Intersection of two lines &amp; angle between them</a></li>
+          <li><a href="#s62e">(e) Intersection of a line and a plane &amp; angle between them</a></li>
+          <li><a href="#s62f">(f) Line of intersection of two planes &amp; angle between planes</a></li>
+        </ol>
+      </li>
+      <li><a href="#quickref">One-Page Quick Reference</a></li>
+    </ol>
+  </nav>
+
+  <!-- ============================= 6.1 ============================= -->
+  <section id="sec61">
+    <h2>6.1 Vectors in Three Dimensions <span class="pill">14 periods</span></h2>
+
+    <!-- (a) -->
+    <h3 id="s61a"><span class="tag">6.1(a)</span> Directed line segments &amp; base vectors <em>i</em>, <em>j</em>, <em>k</em></h3>
+    <p><strong>Geometric representation.</strong> A vector is represented by a <em>directed line segment</em> \(\overrightarrow{AB}\): the length shows the magnitude, the arrow shows the direction.</p>
+    <p><strong>Algebraic representation.</strong> In three dimensions, the base vectors are</p>
+    <div class="formula center">
+      \(\mathbf{i}=\begin{pmatrix}1\\0\\0\end{pmatrix},\quad
+        \mathbf{j}=\begin{pmatrix}0\\1\\0\end{pmatrix},\quad
+        \mathbf{k}=\begin{pmatrix}0\\0\\1\end{pmatrix}\)
+    </div>
+    <p>so any vector can be written as</p>
+    <div class="formula center">
+      \(\mathbf{a}=a_1\mathbf{i}+a_2\mathbf{j}+a_3\mathbf{k}=\begin{pmatrix}a_1\\a_2\\a_3\end{pmatrix}\)
+    </div>
+    <p><strong>Position vector.</strong> The position vector of a point \(A(x,y,z)\) is the vector from the origin \(O\) to \(A\):</p>
+    <div class="formula center">
+      \(\overrightarrow{OA}=x\mathbf{i}+y\mathbf{j}+z\mathbf{k}\)
+    </div>
+    <p>The vector from \(A\) to \(B\) is found by subtracting position vectors:</p>
+    <div class="formula center">
+      \(\overrightarrow{AB}=\overrightarrow{OB}-\overrightarrow{OA}\)
+    </div>
+    <div class="ops">
+      <strong>Operations:</strong> add/subtract <em>corresponding components</em>; multiply each component by a scalar. There is <strong>no vector division</strong>.
+    </div>
+    <div class="note">
+      <strong>Pitfall:</strong> \(\overrightarrow{AB}=\overrightarrow{OB}-\overrightarrow{OA}\) — "head minus tail". Writing \(\overrightarrow{OA}-\overrightarrow{OB}\) gives the opposite direction.
+    </div>
+
+    <!-- (b) -->
+    <h3 id="s61b"><span class="tag">6.1(b)</span> Magnitude &amp; unit vector</h3>
+    <p><strong>Magnitude (modulus)</strong> of \(\mathbf{a}=a_1\mathbf{i}+a_2\mathbf{j}+a_3\mathbf{k}\):</p>
+    <div class="formula center">
+      \(|\mathbf{a}|=\sqrt{a_1^2+a_2^2+a_3^2}\)
+    </div>
+    <p><strong>Unit vector</strong> in the direction of \(\mathbf{a}\): divide the vector by its magnitude.</p>
+    <div class="formula center">
+      \(\hat{\mathbf{a}}=\dfrac{\mathbf{a}}{|\mathbf{a}|}
+      =\dfrac{1}{\sqrt{a_1^2+a_2^2+a_3^2}}\,(a_1\mathbf{i}+a_2\mathbf{j}+a_3\mathbf{k})\)
+    </div>
+    <div class="ops">
+      <strong>Operations:</strong> magnitude = "sum of squares, then square root"; unit vector = "each component divided by the magnitude".
+    </div>
+    <div class="note">
+      <strong>Pitfall:</strong> a unit vector must keep the same direction as \(\mathbf{a}\). It is undefined when \(\mathbf{a}=\mathbf{0}\).
+    </div>
+
+    <!-- (c) -->
+    <h3 id="s61c"><span class="tag">6.1(c)</span> Addition, subtraction &amp; scalar multiplication</h3>
+    <div class="formula center">
+      \(\mathbf{a}\pm\mathbf{b}=(a_1\pm b_1)\mathbf{i}+(a_2\pm b_2)\mathbf{j}+(a_3\pm b_3)\mathbf{k}\)
+    </div>
+    <div class="formula center">
+      \(k\mathbf{a}=ka_1\mathbf{i}+ka_2\mathbf{j}+ka_3\mathbf{k}\)
+    </div>
+    <p><strong>Properties:</strong></p>
+    <ul>
+      <li>Commutative: \(\mathbf{a}+\mathbf{b}=\mathbf{b}+\mathbf{a}\)</li>
+      <li>Associative: \((\mathbf{a}+\mathbf{b})+\mathbf{c}=\mathbf{a}+(\mathbf{b}+\mathbf{c})\)</li>
+      <li>Distributive: \(k(\mathbf{a}+\mathbf{b})=k\mathbf{a}+k\mathbf{b}\)</li>
+    </ul>
+    <div class="ops">
+      <strong>Operations:</strong> work component by component. A scalar changes only the length; if \(k<0\), the direction reverses.
+    </div>
+    <div class="note">
+      <strong>Pitfall:</strong> subtraction order matters: \(\mathbf{a}-\mathbf{b}\neq\mathbf{b}-\mathbf{a}\) unless \(\mathbf{a}=\mathbf{b}\).
+    </div>
+
+    <!-- (d) -->
+    <h3 id="s61d"><span class="tag">6.1(d)</span> Ratio theorem &amp; collinearity of three points</h3>
+    <p><strong>Ratio theorem.</strong> If \(P\) lies on \(AB\) and \(AP:PB=m:n\), then</p>
+    <div class="formula center">
+      \(\overrightarrow{OP}=\dfrac{n\,\overrightarrow{OA}+m\,\overrightarrow{OB}}{m+n}\)
+    </div>
+    <p>In particular, the midpoint \(M\) of \(AB\) is</p>
+    <div class="formula center">
+      \(\overrightarrow{OM}=\dfrac{\overrightarrow{OA}+\overrightarrow{OB}}{2}\)
+    </div>
+    <p><strong>Collinearity.</strong> Points \(A\), \(B\), \(C\) are collinear if and only if</p>
+    <div class="formula center">
+      \(\overrightarrow{AB}=k\,\overrightarrow{BC}\quad\text{(or }\overrightarrow{AC}=k\,\overrightarrow{AB}\text{) for some scalar }k\)
+    </div>
+    <p>and they share a common point.</p>
+    <div class="ops">
+      <strong>Operations:</strong> the ratio theorem is a weighted average. The denominator is \(m+n\), and the weights are "crossed": the coefficient of \(A\) is \(n\), the coefficient of \(B\) is \(m\).
+    </div>
+    <div class="note">
+      <strong>Pitfall:</strong> for \(AP:PB=m:n\), the ratio is easy to reverse. Remember: the point closer to \(A\) has the smaller \(m\).
+    </div>
+
+    <!-- (e) -->
+    <h3 id="s61e"><span class="tag">6.1(e)</span> Scalar (dot) product &amp; its properties</h3>
+    <p><strong>Geometric definition:</strong></p>
+    <div class="formula center">
+      \(\mathbf{a}\cdot\mathbf{b}=|\mathbf{a}|\,|\mathbf{b}|\cos\theta\)
+    </div>
+    <p><strong>Component form:</strong></p>
+    <div class="formula center">
+      \(\mathbf{a}\cdot\mathbf{b}=a_1b_1+a_2b_2+a_3b_3\)
+    </div>
+    <p><strong>Angle between two vectors:</strong></p>
+    <div class="formula center">
+      \(\cos\theta=\dfrac{\mathbf{a}\cdot\mathbf{b}}{|\mathbf{a}|\,|\mathbf{b}|}\)
+    </div>
+    <p><strong>Properties:</strong></p>
+    <ul>
+      <li>Commutative: \(\mathbf{a}\cdot\mathbf{b}=\mathbf{b}\cdot\mathbf{a}\)</li>
+      <li>Distributive: \(\mathbf{a}\cdot(\mathbf{b}+\mathbf{c})=\mathbf{a}\cdot\mathbf{b}+\mathbf{a}\cdot\mathbf{c}\)</li>
+      <li>\(\mathbf{a}\cdot\mathbf{a}=|\mathbf{a}|^2\)</li>
+      <li>Perpendicular condition: \(\mathbf{a}\perp\mathbf{b}\iff \mathbf{a}\cdot\mathbf{b}=0\)</li>
+    </ul>
+    <div class="ops">
+      <strong>Operations:</strong> the dot product gives a <strong>scalar</strong>. Compute it as "multiply corresponding components, then add".
+    </div>
+    <div class="note">
+      <strong>Pitfall:</strong> \(\mathbf{a}\cdot\mathbf{b}\) is a number, not a vector. The angle \(\theta\) is between the two vectors, \(0^\circ\le\theta\le180^\circ\).
+    </div>
+
+    <!-- (f) -->
+    <h3 id="s61f"><span class="tag">6.1(f)</span> Vector (cross) product &amp; its properties</h3>
+    <p><strong>Determinant form:</strong></p>
+    <div class="formula center">
+      \(\mathbf{a}\times\mathbf{b}=
+      \begin{vmatrix}
+        \mathbf{i} & \mathbf{j} & \mathbf{k}\\
+        a_1 & a_2 & a_3\\
+        b_1 & b_2 & b_3
+      \end{vmatrix}\)
+    </div>
+    <p><strong>Expanded form:</strong></p>
+    <div class="formula center">
+      \(\mathbf{a}\times\mathbf{b}
+      =(a_2b_3-a_3b_2)\mathbf{i}
+      -(a_1b_3-a_3b_1)\mathbf{j}
+      +(a_1b_2-a_2b_1)\mathbf{k}\)
+    </div>
+    <p><strong>Magnitude:</strong></p>
+    <div class="formula center">
+      \(|\mathbf{a}\times\mathbf{b}|=|\mathbf{a}|\,|\mathbf{b}|\sin\theta\)
+    </div>
+    <p><strong>Direction:</strong> perpendicular to both \(\mathbf{a}\) and \(\mathbf{b}\), given by the right-hand rule.</p>
+    <p><strong>Properties:</strong></p>
+    <ul>
+      <li>Anti-commutative: \(\mathbf{a}\times\mathbf{b}=-(\mathbf{b}\times\mathbf{a})\)</li>
+      <li>\(\mathbf{a}\times\mathbf{a}=\mathbf{0}\)</li>
+      <li>Parallel condition: \(\mathbf{a}\parallel\mathbf{b}\iff \mathbf{a}\times\mathbf{b}=\mathbf{0}\)</li>
+      <li>Area of parallelogram \(=|\mathbf{a}\times\mathbf{b}|\); area of triangle \(=\tfrac12|\mathbf{a}\times\mathbf{b}|\)</li>
+    </ul>
+    <div class="ops">
+      <strong>Operations:</strong> the cross product gives a <strong>vector</strong>. When expanding the determinant, the \(\mathbf{j}\)-term carries a minus sign.
+    </div>
+    <div class="note">
+      <strong>Pitfall:</strong> the \(\mathbf{j}\)-component is \(-(a_1b_3-a_3b_1)\). Do not forget the minus. The cross product is not commutative, and the triangle area needs the factor \(\tfrac12\).
+    </div>
+  </section>
+
+  <!-- ============================= 6.2 ============================= -->
+  <section id="sec62">
+    <h2>6.2 Three-Dimensional Vector Geometry <span class="pill">16 periods</span></h2>
+
+    <!-- (a) -->
+    <h3 id="s62a"><span class="tag">6.2(a)</span> Vector equation of a line: \(\mathbf{r}=\mathbf{a}+\lambda\mathbf{b}\)</h3>
+    <p>Given a point \(A\) with position vector \(\mathbf{a}\) and a direction vector \(\mathbf{b}\), the line through \(A\) parallel to \(\mathbf{b}\) is</p>
+    <div class="formula center">
+      \(\mathbf{r}=\mathbf{a}+\lambda\mathbf{b},\qquad \lambda\in\mathbb{R}\)
+    </div>
+    <p>Write it in components:</p>
+    <div class="formula center">
+      \(x=a_1+\lambda b_1,\quad y=a_2+\lambda b_2,\quad z=a_3+\lambda b_3\)
+    </div>
+    <p><strong>To test whether a point lies on the line:</strong> substitute the point and check that the same \(\lambda\) satisfies all three component equations.</p>
+    <div class="ops">
+      <strong>Operations:</strong> the equation is "constant + \(\lambda\) × direction component" for each coordinate.
+    </div>
+
+    <!-- (b) -->
+    <h3 id="s62b"><span class="tag">6.2(b)</span> Vector equation of a plane: \(\mathbf{r}\cdot\mathbf{n}=d\)</h3>
+    <p>Given a point \(A\) on the plane (position vector \(\mathbf{a}\)) and a normal vector \(\mathbf{n}\), the plane is</p>
+    <div class="formula center">
+      \(\mathbf{r}\cdot\mathbf{n}=d,\qquad d=\mathbf{a}\cdot\mathbf{n}\)
+    </div>
+    <p>In components, with \(\mathbf{n}=n_1\mathbf{i}+n_2\mathbf{j}+n_3\mathbf{k}\):</p>
+    <div class="formula center">
+      \(n_1x+n_2y+n_3z=d\)
+    </div>
+    <div class="note">
+      <strong>Syllabus note:</strong> the form \(\mathbf{r}=\mathbf{a}+\lambda\mathbf{b}+\mu\mathbf{c}\) is <strong>excluded</strong> from the examination.
+    </div>
+    <div class="ops">
+      <strong>Operations:</strong> \(\mathbf{r}\cdot\mathbf{n}\) is a dot product; expand it to get the Cartesian equation.
+    </div>
+
+    <!-- (c) -->
+    <h3 id="s62c"><span class="tag">6.2(c)</span> Converting between vector and Cartesian equations</h3>
+    <p><strong>Line.</strong> From \(\mathbf{r}=\mathbf{a}+\lambda\mathbf{b}\) with \(\mathbf{b}=b_1\mathbf{i}+b_2\mathbf{j}+b_3\mathbf{k}\):</p>
+    <div class="formula center">
+      \(\dfrac{x-a_1}{b_1}=\dfrac{y-a_2}{b_2}=\dfrac{z-a_3}{b_3}=\lambda\)
+    </div>
+    <p>If a direction component is zero, write the corresponding coordinate as a constant instead of dividing by zero.</p>
+    <p><strong>Plane.</strong></p>
+    <div class="formula center">
+      \(\mathbf{r}\cdot\mathbf{n}=d\iff n_1x+n_2y+n_3z=d\)
+    </div>
+    <div class="ops">
+      <strong>Operations:</strong> the Cartesian form of a line is "each component minus the starting point, divided by the direction component, all equal to the same parameter".
+    </div>
+    <div class="note">
+      <strong>Pitfall:</strong> never put a zero direction component in a denominator. If you simplify a normal vector, the constant \(d\) must be scaled by the same factor.
+    </div>
+
+    <!-- (d) -->
+    <h3 id="s62d"><span class="tag">6.2(d)</span> Intersection of two lines &amp; angle between them</h3>
+    <p>Let</p>
+    <div class="formula center">
+      \(\mathbf{r}_1=\mathbf{a}_1+\lambda\mathbf{b}_1,\qquad
+       \mathbf{r}_2=\mathbf{a}_2+\mu\mathbf{b}_2\)
+    </div>
+    <p><strong>Intersection:</strong> equate corresponding components, solve for \(\lambda\) and \(\mu\), then substitute back to get the point. A genuine intersection requires a common solution in all three component equations.</p>
+    <p><strong>Angle between two lines:</strong> use their direction vectors.</p>
+    <div class="formula center">
+      \(\cos\theta=\dfrac{|\mathbf{b}_1\cdot\mathbf{b}_2|}{|\mathbf{b}_1|\,|\mathbf{b}_2|}\)
+    </div>
+    <p>The absolute value gives the acute angle; the angle between two lines is usually taken as \(0^\circ\le\theta\le90^\circ\).</p>
+    <div class="ops">
+      <strong>Operations:</strong> solve simultaneous equations; use the dot product for the angle. Use direction vectors, not position vectors.
+    </div>
+
+    <!-- (e) -->
+    <h3 id="s62e"><span class="tag">6.2(e)</span> Intersection of a line and a plane &amp; angle between them</h3>
+    <p>Substitute the line \(\mathbf{r}=\mathbf{a}+\lambda\mathbf{b}\) into the plane \(\mathbf{r}\cdot\mathbf{n}=d\):</p>
+    <div class="formula center">
+      \((\mathbf{a}+\lambda\mathbf{b})\cdot\mathbf{n}=d
+      \quad\Longrightarrow\quad
+      \lambda=\dfrac{d-\mathbf{a}\cdot\mathbf{n}}{\mathbf{b}\cdot\mathbf{n}}
+    </div>
+    <p>Then substitute \(\lambda\) back into the line to obtain the point of intersection.</p>
+    <p><strong>Angle \(\theta\) between a line and a plane:</strong></p>
+    <div class="formula center">
+      \(\sin\theta=\dfrac{|\mathbf{b}\cdot\mathbf{n}|}{|\mathbf{b}|\,|\mathbf{n}|}\)
+    </div>
+    <p>Here \(\mathbf{b}\) is the direction vector of the line and \(\mathbf{n}\) is the normal vector of the plane. The angle between the line and the normal is \(\phi=90^\circ-\theta\), hence the sine.</p>
+    <div class="ops">
+      <strong>Operations:</strong> first use the dot product to find \(\lambda\), then substitute back. For the angle, use \(\sin\), not \(\cos\).
+    </div>
+    <div class="note">
+      <strong>Pitfall:</strong> if \(\mathbf{b}\cdot\mathbf{n}=0\), the line is parallel to the plane (no intersection, or the line lies in the plane).
+    </div>
+
+    <!-- (f) -->
+    <h3 id="s62f"><span class="tag">6.2(f)</span> Line of intersection of two planes &amp; angle between planes</h3>
+    <p>For two non-parallel planes</p>
+    <div class="formula center">
+      \(\mathbf{r}\cdot\mathbf{n}_1=d_1,\qquad \mathbf{r}\cdot\mathbf{n}_2=d_2\)
+    </div>
+    <p>the direction vector of their line of intersection is</p>
+    <div class="formula center">
+      \(\mathbf{b}=\mathbf{n}_1\times\mathbf{n}_2\)
+    </div>
+    <p>Find one point on the line (for example, set one coordinate to 0 and solve the two plane equations simultaneously), then write</p>
+    <div class="formula center">
+      \(\mathbf{r}=\mathbf{a}+\lambda(\mathbf{n}_1\times\mathbf{n}_2)\)
+    </div>
+    <p><strong>Angle \(\theta\) between two planes:</strong> use their normals.</p>
+    <div class="formula center">
+      \(\cos\theta=\dfrac{|\mathbf{n}_1\cdot\mathbf{n}_2|}{|\mathbf{n}_1|\,|\mathbf{n}_2|}\)
+    </div>
+    <p>This is the acute angle between the two normal vectors.</p>
+    <div class="ops">
+      <strong>Operations:</strong> the direction of the intersection line uses the cross product; the angle uses the dot product; the point is found by solving the two plane equations.
+    </div>
+    <div class="note">
+      <strong>Pitfall:</strong> the planes are parallel \(\iff \mathbf{n}_1\times\mathbf{n}_2=\mathbf{0}\). The direction of the intersection line is <strong>not</strong> \(\mathbf{n}_1+\mathbf{n}_2\).
+    </div>
+  </section>
+
+  <!-- ============================= QUICK REFERENCE ============================= -->
+  <section id="quickref">
+    <h2>One-Page Quick Reference</h2>
+    <table>
+      <thead>
+        <tr><th>Item</th><th>Formula</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Magnitude</td><td>\(|\mathbf{a}|=\sqrt{a_1^2+a_2^2+a_3^2}\)</td></tr>
+        <tr><td>Unit vector</td><td>\(\hat{\mathbf{a}}=\mathbf{a}/|\mathbf{a}|\)</td></tr>
+        <tr><td>Vector between two points</td><td>\(\overrightarrow{AB}=\overrightarrow{OB}-\overrightarrow{OA}\)</td></tr>
+        <tr><td>Ratio theorem</td><td>\(\overrightarrow{OP}=\dfrac{n\overrightarrow{OA}+m\overrightarrow{OB}}{m+n}\) for \(AP:PB=m:n\)</td></tr>
+        <tr><td>Collinearity</td><td>\(\overrightarrow{AB}=k\,\overrightarrow{BC}\)</td></tr>
+        <tr><td>Dot product</td><td>\(\mathbf{a}\cdot\mathbf{b}=a_1b_1+a_2b_2+a_3b_3=|\mathbf{a}||\mathbf{b}|\cos\theta\)</td></tr>
+        <tr><td>Perpendicular</td><td>\(\mathbf{a}\cdot\mathbf{b}=0\)</td></tr>
+        <tr><td>Cross product</td><td>\(\mathbf{a}\times\mathbf{b}=\begin{vmatrix}\mathbf{i}&\mathbf{j}&\mathbf{k}\\a_1&a_2&a_3\\b_1&b_2&b_3\end{vmatrix}\)</td></tr>
+        <tr><td>Cross product magnitude</td><td>\(|\mathbf{a}\times\mathbf{b}|=|\mathbf{a}||\mathbf{b}|\sin\theta\)</td></tr>
+        <tr><td>Parallel vectors</td><td>\(\mathbf{a}\times\mathbf{b}=\mathbf{0}\)</td></tr>
+        <tr><td>Triangle area</td><td>\(\tfrac12|\mathbf{a}\times\mathbf{b}|\)</td></tr>
+        <tr><td>Line</td><td>\(\mathbf{r}=\mathbf{a}+\lambda\mathbf{b}\)</td></tr>
+        <tr><td>Plane</td><td>\(\mathbf{r}\cdot\mathbf{n}=d\)</td></tr>
+        <tr><td>Line (Cartesian)</td><td>\(\dfrac{x-a_1}{b_1}=\dfrac{y-a_2}{b_2}=\dfrac{z-a_3}{b_3}\)</td></tr>
+        <tr><td>Angle between two lines</td><td>\(\cos\theta=\dfrac{|\mathbf{b}_1\cdot\mathbf{b}_2|}{|\mathbf{b}_1||\mathbf{b}_2|}\)</td></tr>
+        <tr><td>Angle between line and plane</td><td>\(\sin\theta=\dfrac{|\mathbf{b}\cdot\mathbf{n}|}{|\mathbf{b}||\mathbf{n}|}\)</td></tr>
+        <tr><td>Angle between two planes</td><td>\(\cos\theta=\dfrac{|\mathbf{n}_1\cdot\mathbf{n}_2|}{|\mathbf{n}_1||\mathbf{n}_2|}\)</td></tr>
+        <tr><td>Direction of intersection line</td><td>\(\mathbf{n}_1\times\mathbf{n}_2\)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  STPM Mathematics (T) 954 — Topic 6: Vectors and Geometry. Notes generated for study and revision.
+</footer>
+
+<script>
+  // Render MathJax if available; otherwise the plain-text formulas remain readable.
+  window.MathJax = {
+    tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</body>
+</html>
