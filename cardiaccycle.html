@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heart Lab – Interactive Cardiac Cycle</title>
+<link id="fav" rel="icon" href="">
+<style>
+:root{--bg:#0c1118;--panel:#141c27;--tx:#e8eef7;--mut:#8fa0b5;--ln:#263344;--acc:#ffd24a;--bl:#5b8cff;--rd:#ff5a5a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root{--bg:#f3f6fa;--panel:#fff;--tx:#142033;--mut:#5b6b80;--ln:#d5dde8;--acc:#c27a00;--bl:#2f66e0;--rd:#d62839;color-scheme:light}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--ln)}
+header img{width:34px;height:34px;border-radius:8px;object-fit:contain}
+header h1{font-size:18px;margin:0}header small{color:var(--mut);display:block;font-size:12px}
+main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:14px;padding:14px 18px}
+#stage{position:relative;height:min(62vh,560px);min-height:360px;background:var(--panel);border:1px solid var(--ln);border-radius:14px;overflow:hidden;touch-action:none}
+#cv{width:100%;height:100%;display:block;cursor:grab}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;transform:translate(-50%,-50%);font-size:11px;padding:1px 6px;border-radius:9px;background:color-mix(in srgb,var(--bg) 78%,transparent);border:1px solid var(--ln);white-space:nowrap}
+.lb.n{border-color:#ffd24a;color:var(--acc)}
+.hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--mut)}
+.leg{position:absolute;right:10px;top:8px;font-size:12px;display:grid;gap:2px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+aside{display:grid;gap:12px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--ln);border-radius:14px;padding:14px}
+#ph{font-size:17px;font-weight:700;color:var(--acc);margin:0 0 6px}#tx{margin:0;min-height:130px}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip{border:1px solid var(--ln);border-radius:10px;padding:6px 10px;font-size:12px;color:var(--mut)}
+.chip b{display:block;font-size:14px;color:var(--tx)}.chip b.on{color:var(--rd)}.chip b.off{color:var(--bl)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:9px;padding:7px 12px;font:inherit;cursor:pointer}
+button.a{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--acc)}
+#ecgw{padding:8px 18px 18px}#ecgw .card{padding:8px}#ecg{width:100%;height:210px;display:block}
+@media(max-width:820px){main{grid-template-columns:1fr}#tx{min-height:0}}
+</style></head><body>
+<header><img id="logo" alt="Logo"><div><h1>Heart Lab</h1><small>3D anatomy · conduction system · cardiac cycle</small></div></header>
+<main>
+<section id="stage"><canvas id="cv"></canvas><div id="labels"></div>
+<div class="leg"><span><i style="background:var(--bl)"></i>Deoxygenated</span><span><i style="background:var(--rd)"></i>Oxygenated</span><span><i style="background:#ffd24a"></i>Electrical signal</span></div>
+<div class="hint">Drag to rotate · scroll to zoom · double-click to reset</div></section>
+<aside>
+<div class="card"><h2 id="ph"></h2><p id="tx"></p></div>
+<div class="chips"><div class="chip">Atria<b id="s1"></b></div><div class="chip">Ventricles<b id="s2"></b></div><div class="chip">AV valves (tricuspid, mitral)<b id="s3"></b></div><div class="chip">Semilunar valves (pulmonary, aortic)<b id="s4"></b></div></div>
+<div class="card"><div class="ctl"><button id="play" class="a">❚❚ Pause</button><span style="color:var(--mut)">Speed</span><span id="sp" class="ctl"></span></div>
+<input id="sl" type="range" min="0" max="1000" value="0" style="margin-top:10px" aria-label="Cycle position">
+<div class="ctl" style="margin-top:8px"><button id="snd">🔊 Sound on</button><button id="lab">Labels on</button><span id="bt" style="color:var(--mut);font-size:12px"></span></div></div>
+</aside></main>
+<div id="ecgw"><div class="card"><canvas id="ecg"></canvas></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Replace with a data URI of zijunlogo.png to use the real logo
+const LOGO="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c81e3a"/><path d="M32 51C14 38 12 26 19 20c5-4 10-2 13 3 3-5 8-7 13-3 7 6 5 18-13 31z" fill="#fff"/></svg>');
+document.getElementById('logo').src=LOGO;document.getElementById('fav').href=LOGO;
+
+const CYC=1.6; // seconds per beat at 1x (teaching tempo)
+const PH=[
+[0,.12,'Atrial systole · P wave','The SA node (natural pacemaker) fires. A wave of depolarization spreads across both atria — the P wave — and they contract, pushing the last ~20% of blood through the open tricuspid and mitral valves into the ventricles.'],
+[.12,.20,'AV node delay · PR segment','The impulse pauses about 0.1 s at the AV node. This delay lets the ventricles finish filling before they contract. The atria relax (atrial diastole).'],
+[.20,.28,'Isovolumetric contraction · QRS complex','Q → R → S: the impulse races down the bundle of His, the bundle branches and the Purkinje fibres, depolarizing the ventricles. They contract and the AV valves slam shut — the “LUB” (S1). All four valves are closed, so pressure builds.'],
+[.28,.44,'Ventricular ejection · ST segment','Ventricular pressure exceeds arterial pressure, so the pulmonary and aortic valves open. Deoxygenated blood is ejected to the lungs through the pulmonary artery; oxygenated blood goes to the body through the aorta. The ventricles are fully depolarized, so the ST segment is flat.'],
+[.44,.56,'Ventricular repolarization · T wave','The ventricles repolarize and relax. Pressure falls below arterial pressure and the semilunar valves snap shut — the “DUB” (S2). During isovolumetric relaxation all valves are closed.'],
+[.56,1.0001,'Ventricular diastole · TP interval','Ventricles are relaxed and the AV valves open. Blood returns through the venae cavae (deoxygenated) and pulmonary veins (oxygenated) and flows passively through the atria into the ventricles (~80% of filling). The next beat begins when the SA node fires.']];
+const SEG=[['P',0,.12],['PR',.12,.20],['QRS',.20,.28],['ST',.28,.44],['T',.44,.56],['TP',.56,1]];
+const g=(t,c,a,s)=>a*Math.exp(-((t-c)**2)/(2*s*s));
+const ecgF=t=>g(t,.06,.16,.022)+g(t,.205,-.1,.006)+g(t,.235,1,.007)+g(t,.265,-.22,.008)+g(t,.5,.32,.035);
+const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+
+// ---------- 3D scene ----------
+const cv=document.getElementById('cv'),stage=document.getElementById('stage');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100);cam.position.set(0,0,9.5);
+sc.add(new THREE.AmbientLight(0xffffff,.75));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(3,5,6);sc.add(dl);
+const grp=new THREE.Group();grp.position.set(-.3,-.35,0);grp.rotation.x=.12;sc.add(grp);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),BLUE=0x2f66e0,RED=0xe03448;
+function chamber(col,p,s,r){const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),new THREE.MeshPhongMaterial({color:col,transparent:true,opacity:.4,depthWrite:false,side:THREE.DoubleSide,shininess:70}));m.position.set(...p);m.scale.set(...s);m.userData.b=m.scale.clone();grp.add(m);return m}
+const RA=chamber(BLUE,[-1,.7,-.1],[.9,1.1,.9],.62),LA=chamber(RED,[.95,.78,-.35],[.9,.85,.9],.58),
+RV=chamber(BLUE,[-.35,-.75,.3],[.8,1.2,.8],.8),LV=chamber(RED,[.55,-.8,-.1],[.85,1.3,.85],.9);
+function tube(pts,r,col,op=.78){const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),48,r,12),new THREE.MeshPhongMaterial({color:col,transparent:true,opacity:op}));grp.add(m);return m}
+const box=(s,p,c,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(...s),new THREE.MeshPhongMaterial({color:c,transparent:true,opacity:o}));m.position.set(...p);grp.add(m)};
+box([.14,1.9,1.1],[.1,-.75,.05],0xd9a58a,.9);box([.1,.95,.8],[0,.78,-.2],0xd9a58a,.9); // septa
+tube([V(-1,2.5,-.1),V(-1,1.4,-.1),V(-1,1.1,-.1)],.17,BLUE);                     // SVC
+tube([V(-1.3,-1.2,-.3),V(-1.2,-.1,-.2),V(-1.1,.2,-.1)],.17,BLUE);              // IVC
+tube([V(-.3,.35,.6),V(-.2,1,.7),V(.05,1.5,.5)],.2,BLUE);                       // pulmonary trunk
+tube([V(.05,1.5,.5),V(.9,1.9,.1),V(1.7,1.9,0)],.15,BLUE);tube([V(.05,1.5,.5),V(-.5,1.9,.2),V(-1.3,2,.3)],.14,BLUE);
+tube([V(.3,.3,0),V(.15,1.3,0),V(.1,1.9,-.1),V(-.4,2.4,-.2),V(-.9,2.1,-.3),V(-.8,1.3,-.7),V(-.8,.3,-.8)],.22,RED); // aorta
+tube([V(2.1,1.2,-.5),V(1.4,.9,-.4)],.13,RED);tube([V(2.1,.5,-.6),V(1.4,.7,-.4)],.13,RED);        // pulm veins
+const valves={};function valve(k,x,y,z){const G=new THREE.Group(),r=new THREE.Mesh(new THREE.TorusGeometry(.27,.045,8,24),new THREE.MeshPhongMaterial({color:0xeeeeee}));r.rotation.x=Math.PI/2;
+const mat=new THREE.MeshBasicMaterial({color:0xffa030,transparent:true,opacity:.9,side:THREE.DoubleSide}),d=new THREE.Mesh(new THREE.CircleGeometry(.25,24),mat);d.rotation.x=-Math.PI/2;G.add(r,d);G.position.set(x,y,z);grp.add(G);valves[k]={d,mat}}
+valve('tri',-.65,.08,.1);valve('mit',.65,.1,-.1);valve('pul',-.3,.45,.6);valve('aor',.3,.45,0);
+// conduction system
+const cond=[];function cn(m,a,b){cond.push({m,a,b});grp.add(m)}
+const cm=()=>new THREE.MeshBasicMaterial({color:0x6b5a1a});
+const sa=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),cm());sa.position.set(-1,1.28,.3);cn(sa,0,.05);
+const av=new THREE.Mesh(new THREE.SphereGeometry(.1,16,12),cm());av.position.set(-.12,.22,.15);cn(av,.12,.2);
+const ct=(pts,a,b,r=.03)=>cn(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,r,6),cm()),a,b);
+ct([V(-1,1.28,.3),V(-.6,.8,.3),V(-.12,.22,.15)],.02,.12);ct([V(-1,1.28,.3),V(0,1.3,.1),V(.9,1.1,-.1)],.02,.12);
+ct([V(-.12,.22,.15),V(-.05,-.2,.15),V(0,-.8,.15)],.2,.23,.04);
+ct([V(0,-.8,.15),V(-.4,-1.2,.35),V(-.5,-1.7,.4)],.22,.29);ct([V(0,-.8,.15),V(.3,-1.3,.2),V(.55,-2.0,.1)],.22,.29);
+const ctrl=(p0,p1,p2)=>{};
+// blood particles
+const tex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'#fff');gr.addColorStop(.6,'#fff');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
+const cr=a=>new THREE.CatmullRomCurve3(a.map(p=>V(...p)));
+function Flow(col,A,B,C,n){this.A=A.map(cr);this.B=cr(B);this.C=cr(C);this.p=[];
+for(let i=0;i<n;i++)this.p.push({s:i%3,u:Math.random(),c:i%this.A.length,k:Math.random(),o:V((Math.random()-.5)*.2,(Math.random()-.5)*.2,(Math.random()-.5)*.2)});
+this.pos=new Float32Array(n*3);const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(this.pos,3));
+this.pts=new THREE.Points(ge,new THREE.PointsMaterial({color:col,size:.17,map:tex,transparent:true,depthWrite:false,alphaTest:.02}));this.pts.frustumCulled=false;grp.add(this.pts)}
+Flow.prototype.step=function(dt,st){this.p.forEach((q,i)=>{
+const sp=q.s==0?.16+.5*st.aC:q.s==1?(st.av?.35+.6*st.aC:(st.sl?1.1:0)):(st.sl?.9:.12);q.u+=sp*dt;
+if(q.u>=1){if(q.s==0){if(st.av){q.s=1;q.u-=1}else q.u=.999-q.k*.04}else if(q.s==1){if(st.sl){q.s=2;q.u-=1}else q.u=.999-q.k*.05}else{q.s=0;q.u=0;q.c=Math.random()*this.A.length|0}}
+const c=q.s==0?this.A[q.c]:q.s==1?this.B:this.C,p=c.getPoint(Math.min(.999,Math.max(0,q.u))).add(q.o);this.pos.set([p.x,p.y,p.z],i*3)});this.pts.geometry.attributes.position.needsUpdate=true};
+const FR=new Flow(0x5b9bff,[[[-1,2.4,-.1],[-1,1.3,-.1],[-.95,.7,-.1],[-.65,.1,.1]],[[-1.3,-1.1,-.3],[-1.15,0,-.2],[-.95,.6,-.1],[-.65,.1,.1]]],
+[[-.65,.1,.1],[-.4,-.7,.3],[-.35,-.2,.5],[-.3,.45,.6]],[[-.3,.45,.6],[-.15,1,.7],[.05,1.5,.5],[.9,1.9,.1],[1.7,1.9,0]],34);
+const FL=new Flow(0xff5a5a,[[[2.1,1.1,-.5],[1.4,.85,-.4],[.95,.75,-.35],[.65,.1,-.1]]],
+[[.65,.1,-.1],[.6,-.7,-.1],[.45,-.2,0],[.3,.45,0]],[[.3,.45,0],[.15,1.3,0],[.1,1.9,-.1],[-.4,2.4,-.2],[-.9,2.1,-.3],[-.8,1.3,-.7],[-.8,.3,-.8]],34);
+// labels
+const LBL=[['Right atrium',-1.35,1.05,.5],['Left atrium',1.3,1.3,-.2],['Right ventricle',-.9,-1.2,.9],['Left ventricle',1.2,-1.2,.6],['Septum',.1,-1.55,.65],['Tricuspid valve',-.7,.08,.5],['Mitral valve',.8,.1,.3],['Pulmonary valve',-.55,.5,.9],['Aortic valve',.5,.5,.3],['Aorta',-.5,2.55,-.2],['Pulmonary artery',.7,1.8,.5],['Sup. vena cava',-1.1,2.5,-.1],['Inf. vena cava',-1.45,-1.2,-.3],['Pulmonary veins',2.1,1.4,-.5],['SA node',-1.3,1.4,.5,1],['AV node',-.2,.35,.4,1],['Bundle of His / Purkinje',.6,-.6,.4,1]];
+const LD=document.getElementById('labels');LBL.forEach(l=>{const e=document.createElement('div');e.className='lb'+(l[4]?' n':'');e.textContent=l[0];LD.appendChild(e);l.e=e;l.v=V(l[1],l[2],l[3])});
+let showL=true;
+function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(stage);size();
+let drag=0,lx=0,ly=0;cv.onpointerdown=e=>{drag=1;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=0;
+cv.onpointermove=e=>{if(!drag)return;grp.rotation.y+=(e.clientX-lx)*.008;grp.rotation.x=Math.max(-1,Math.min(1,grp.rotation.x+(e.clientY-ly)*.006));lx=e.clientX;ly=e.clientY};
+cv.onwheel=e=>{e.preventDefault();cam.position.z=Math.max(5,Math.min(15,cam.position.z+e.deltaY*.01))};cv.ondblclick=()=>{grp.rotation.set(.12,0,0);cam.position.z=9.5};
+
+// ---------- sound ----------
+let AC=null,snd=true;
+function thump(f,len,vol){if(!AC||!snd)return;const t=AC.currentTime,o=AC.createOscillator(),o2=AC.createOscillator(),gn=AC.createGain();
+o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.55,t+len);o2.frequency.value=f*1.7;
+gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.012);gn.gain.exponentialRampToValueAtTime(.001,t+len);
+o.connect(gn);o2.connect(gn);gn.connect(AC.destination);o.start(t);o2.start(t);o.stop(t+len+.05);o2.stop(t+len+.05)}
+const lub=()=>{thump(68,.2,.9)},dub=()=>{thump(95,.13,.65)};
+addEventListener('pointerdown',()=>{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)()}if(AC.state=='suspended')AC.resume()},{once:false});
+
+// ---------- UI ----------
+let t=0,playing=true,spd=1,pi=-1;const $=id=>document.getElementById(id);
+const sp=$('sp');[.25,.5,1,1.5].forEach(v=>{const b=document.createElement('button');b.textContent=v+'×';b.onclick=()=>{spd=v;[...sp.children].forEach(c=>c.classList.toggle('a',c===b));$('bt').textContent='Beat length: '+(CYC/v).toFixed(1)+' s'};if(v==1)b.classList.add('a');sp.appendChild(b)});
+$('bt').textContent='Beat length: '+CYC.toFixed(1)+' s';
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'❚❚ Pause':'▶ Play';$('play').classList.toggle('a',playing)};
+$('snd').onclick=()=>{snd=!snd;$('snd').textContent=snd?'🔊 Sound on':'🔇 Sound off'};
+$('lab').onclick=()=>{showL=!showL;$('lab').textContent=showL?'Labels on':'Labels off';LD.style.display=showL?'':'none'};
+$('sl').oninput=e=>{t=e.target.value/1000};
+const st=(el,on,a,b)=>{el.textContent=on?a:b;el.className=on?'on':'off'};
+
+// ---------- ECG ----------
+const ec=$('ecg'),ex=ec.getContext('2d');
+function drawECG(t){const dpr=Math.min(devicePixelRatio,2),W=ec.clientWidth,H=ec.clientHeight;if(ec.width!=W*dpr){ec.width=W*dpr;ec.height=H*dpr}ex.setTransform(dpr,0,0,dpr,0,0);ex.clearRect(0,0,W,H);
+const cs=getComputedStyle(document.documentElement),LN=cs.getPropertyValue('--ln'),MU=cs.getPropertyValue('--mut'),AC_=cs.getPropertyValue('--acc'),P=26,pw=W-2*P,ph=H-44,by=ph*.68,am=ph*.6,X=u=>P+u*pw,Y=u=>by-ecgF(u)*am;
+SEG.forEach(([n,a,b])=>{const on=t>=a&&t<b;ex.fillStyle=on?AC_:LN;ex.globalAlpha=on?.16:.35;ex.fillRect(X(a),0,X(b)-X(a)-1,ph+6);ex.globalAlpha=1;
+ex.fillStyle=on?AC_:MU;ex.font=(on?'700 ':'')+'12px system-ui';ex.textAlign='center';ex.fillText(n,(X(a)+X(b))/2,H-8)});
+ex.strokeStyle=LN;ex.lineWidth=1;for(let i=0;i<=10;i++){ex.beginPath();ex.moveTo(X(i/10),0);ex.lineTo(X(i/10),ph+6);ex.stroke()}
+ex.strokeStyle=MU;ex.globalAlpha=.55;ex.lineWidth=2;ex.beginPath();for(let u=0;u<=1;u+=.002)u?ex.lineTo(X(u),Y(u)):ex.moveTo(X(u),Y(u));ex.stroke();ex.globalAlpha=1;
+ex.strokeStyle=AC_;ex.lineWidth=3.5;ex.lineCap='round';ex.shadowColor=AC_;ex.shadowBlur=14;const s0=Math.max(0,t-.12);ex.beginPath();for(let u=s0;u<=t;u+=.002)u==s0?ex.moveTo(X(u),Y(u)):ex.lineTo(X(u),Y(u));ex.stroke();
+ex.fillStyle='#fff';ex.beginPath();ex.arc(X(t),Y(t),5,0,7);ex.fill();ex.shadowBlur=0;
+[['P',.06,-1],['Q',.205,1],['R',.235,-1],['S',.265,1],['T',.5,-1]].forEach(([n,c,d])=>{const on=Math.abs(t-c)<(n=='T'?.05:n=='P'?.04:.014);ex.font=(on?'700 17px':'600 13px')+' system-ui';ex.fillStyle=on?AC_:MU;ex.fillText(n,X(c),Y(c)+d*(on?18:15)+(d>0?6:0))})}
+
+// ---------- main loop ----------
+let last=performance.now(),pt=0;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;const prev=t;
+if(playing){t=(t+dt*spd/CYC)%1;const cr=th=>prev<=t?(prev<th&&t>=th):(th>prev||th<=t);if(cr(.23))lub();if(cr(.48))dub()}
+$('sl').value=Math.round(t*1000);
+const aC=Math.sin(Math.PI*Math.min(1,t/.12))*(t<.12?1:0),vC=sm(.22,.3,t)-sm(.44,.56,t),av=t<.22||t>.54,sl=t>=.28&&t<.48;
+[RA,LA].forEach(m=>m.scale.copy(m.userData.b).multiplyScalar(1-.12*aC));[RV,LV].forEach(m=>m.scale.copy(m.userData.b).multiplyScalar(1-.17*vC));
+const ea=sm(0,.03,t)*(1-sm(.1,.12,t)),ev=sm(.2,.23,t)*(1-sm(.28,.31,t));[RA,LA].forEach(m=>m.material.emissive.setRGB(.5*ea,.32*ea,0));[RV,LV].forEach(m=>m.material.emissive.setRGB(.5*ev,.32*ev,0));
+cond.forEach(c=>{c.m.material.color.set(t>=c.a&&t<c.b+.02?0xfff2a0:0x6b5a1a)});
+['tri','mit'].forEach(k=>{const v=valves[k],o=av?1:0;v.d.scale.x+=(((o?.18:1))-v.d.scale.x)*.25;v.d.scale.y=v.d.scale.x;v.mat.color.set(o?0x40d080:0xff7a30)});
+['pul','aor'].forEach(k=>{const v=valves[k],o=sl?1:0;v.d.scale.x+=(((o?.18:1))-v.d.scale.x)*.25;v.d.scale.y=v.d.scale.x;v.mat.color.set(o?0x40d080:0xff7a30)});
+const s={aC,av,sl};if(playing){FR.step(dt*spd,s);FL.step(dt*spd,s)}
+let i=PH.findIndex(p=>t>=p[0]&&t<p[1]);if(i<0)i=5;if(i!=pi){pi=i;$('ph').textContent=PH[i][2];$('tx').textContent=PH[i][3]}
+st($('s1'),t<.12,'Systole (contracting)','Diastole (relaxed)');st($('s2'),t>=.2&&t<.5,'Systole (contracting)','Diastole (relaxed)');
+st($('s3'),!av,'Closed','Open');st($('s4'),!sl,'Closed','Open');$('s3').className=av?'off':'on';$('s4').className=sl?'off':'on';
+R.render(sc,cam);
+if(showL){grp.updateMatrixWorld();const w=stage.clientWidth,h=stage.clientHeight;LBL.forEach(l=>{const p=l.v.clone().applyMatrix4(grp.matrixWorld).project(cam);l.e.style.left=((p.x+1)/2*w)+'px';l.e.style.top=((1-p.y)/2*h)+'px'})}
+drawECG(t)}
+requestAnimationFrame(frame);
+</script></body></html>
