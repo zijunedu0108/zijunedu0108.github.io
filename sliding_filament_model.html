@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sliding Filament Model – Interactive 3D Explainer</title>
+<link rel="icon" type="image/png" href="zijunlogo.png">
+<link rel="apple-touch-icon" href="zijunlogo.png">
+<style>
+:root{--bg:#0b1220;--panel:#121b2e;--line:#243350;--tx:#e6edf7;--mut:#9fb0cc;--ac:#ff8a6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+header img{width:44px;height:44px;border-radius:10px;object-fit:contain}
+h1{font-size:20px;margin:0}header p{margin:0;color:var(--mut);font-size:13px}
+main{max-width:1280px;margin:0 auto;padding:18px}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;position:relative}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+#c3d,#gr,#band{width:100%;display:block;border-radius:10px;background:#0a1020}
+#c3d{height:500px;touch-action:none}#gr{height:300px;cursor:crosshair}#band{height:150px;margin-top:10px}
+.hud{position:absolute;left:22px;top:44px;pointer-events:none;max-width:68%;text-shadow:0 1px 3px #000}
+.hud b{font-size:19px;color:var(--ac)}.hud div{font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+button{background:#1b2742;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 13px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--ac)}.chip{font-size:12px;padding:5px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+label{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:8px}
+input[type=range]{accent-color:var(--ac)}#scrub{width:220px}
+h3{margin:22px 0 10px;font-size:17px}
+.pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+.pt{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 46px;position:relative;cursor:pointer;font-size:14px;transition:.2s}
+.pt span{position:absolute;left:10px;top:9px;width:26px;height:26px;border-radius:50%;background:#1b2742;display:grid;place-items:center;font-size:12px;color:var(--ac)}
+.pt.on{border-color:var(--ac);background:#3a2024;box-shadow:0 0 0 1px var(--ac) inset}
+.pt.on span{background:var(--ac);color:#2a0d08}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <img src="zijunlogo.png" alt="Zijun logo" onerror="this.style.display='none'">
+  <div><h1>Explain the sliding filament model of muscle contraction</h1>
+  <p>3D sarcomere + live graphs + sound effects. Drag the 3D view to rotate, scroll to zoom.</p></div>
+</header>
+<main>
+  <div class="ctl">
+    <button id="play">⏸ Pause</button>
+    <button id="restart">⟲ Restart</button>
+    <label>Speed <input id="spd" type="range" min="0.1" max="3" step="0.1" value="1"><b id="spdv">1.0×</b></label>
+    <label>Time <input id="scrub" type="range" min="0" max="16" step="0.01" value="0"></label>
+    <label><input id="loop" type="checkbox" checked> Loop</label>
+    <button id="snd">🔇 Sound: off</button>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h2>3D neuromuscular junction → sarcomere</h2>
+      <canvas id="c3d"></canvas>
+      <div class="hud"><b id="ph">Relaxed muscle</b><div id="cap" style="margin-top:3px"></div><div id="step" style="color:#ffd27a;margin-top:6px"></div><div id="len" style="color:#9fe0ff"></div></div>
+      <div class="legend">
+        <span><i style="background:#e8665a"></i>Myosin (thick)</span><span><i style="background:#5aa0ff"></i>Actin (thin)</span>
+        <span><i style="background:#ffb347"></i>Myosin head</span><span><i style="background:#4be08a"></i>Troponin</span><span><i style="background:#e8e0a0"></i>Tropomyosin</span>
+        <span><i style="background:#ffd24a"></i>Ca²⁺</span><span><i style="background:#ff6bd6"></i>ACh</span><span>Larger head = tracked head (see step text)</span>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h2>Levels vs time</h2><canvas id="gr"></canvas>
+        <div class="legend"><span><i style="background:#ffd24a"></i>Ca²⁺ in sarcoplasm</span><span><i style="background:#9fe0ff"></i>Sarcomere length</span><span><i style="background:#ff6b6b"></i>Cross-bridges attached</span><span>Click/drag the graph to scrub.</span></div></div>
+      <div class="card" style="margin-top:16px"><h2>Sarcomere bands</h2><canvas id="band"></canvas>
+        <div class="legend"><span>A band stays constant; I band and H zone shrink when the sarcomere shortens.</span></div></div>
+    </div>
+  </div>
+  <h3>Mark-scheme points <small style="color:var(--mut);font-weight:400">(click a point to jump to that stage)</small></h3>
+  <div class="pts" id="pts"></div>
+</main>
+<footer>Zijun · Muscle contraction explainer · Schematic model, not to scale</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),T=16,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+const Zh=t=>5-1.4*ss(5.3,9.2,t)+1.4*ss(12.2,14.2,t);
+const Ca=t=>ss(4,4.9,t)-ss(10.5,12.4,t), E=t=>Math.max(0,ss(4.7,5.2,t)-ss(11.8,12.6,t));
+const PH=[[0,1.2,'Relaxed muscle','rest','Tropomyosin covers actin-binding sites; myosin heads cannot bind.'],
+[1.2,2.2,'ACh released at the neuromuscular junction','nmj','Motor neurone action potential triggers ACh release from the terminal.'],
+[2.2,3,'Action potential in the muscle fibre','ap','ACh binds receptors on the sarcolemma → muscle fibre action potential.'],
+[3,4,'Action potential travels down T-tubules','tt','Voltage-sensitive receptors are activated at the sarcoplasmic reticulum.'],
+[4,5,'Ca²⁺ released; troponin shifts tropomyosin','ca','Ca²⁺ binds troponin (conformational change) → tropomyosin moves → myosin-binding sites exposed.'],
+[5,10.5,'Cross-bridge cycling → sarcomere shortens','cyc','Heads bind, pivot and pull actin towards the M line; cycle repeats while Ca²⁺ is available.'],
+[10.5,12,'Stimulation ceases: Ca²⁺ pumped back into SR','pump','Active transport returns Ca²⁺ to the sarcoplasmic reticulum.'],
+[12,16.01,'Troponin resets → tropomyosin blocks → relaxation','rel','Myosin cannot bind actin; the sarcomere lengthens and the muscle relaxes.']];
+const phase=t=>PH.find(p=>t<p[1])||PH[PH.length-1];
+let t=0,playing=true,speed=1,loop=true,last=performance.now(),prevT=0,dr=0;
+/* ---------- heads cycle (pure function of time) ---------- */
+const RATE=.55;
+function cyc(i,off,t){const c=t*RATE+off;return c-Math.floor(c)}
+function pose(f){ // f = phase 0..1 -> [radius, dl, state]
+ if(f<.25)return[.62,.35,'recock'];if(f<.35)return[.92,.35,'attach'];if(f<.45)return[.92,.25,'pi'];
+ if(f<.75)return[.92,-.4,'power'];if(f<.9)return[.92,-.4,'rigor'];return[.62,-.4,'atp']}
+const STEP={rest:'Myosin head: relaxed (ADP + Pi bound, energised)',recock:'ATP hydrolysed → head re-cocked (ADP + Pi bound)',attach:'Head binds actin → cross-bridge forms',pi:'Pi released → bond strengthens',power:'ADP released during power stroke: head pivots, pulls actin to M line',rigor:'Head fully pivoted, still attached (ADP released)',atp:'New ATP binds → head detaches from actin'};
+const SCOL={rest:0xffb347,recock:0xffb347,attach:0xff5a4a,pi:0xff5a4a,power:0xff3030,rigor:0xa02030,atp:0xffe066};
+const SPT={recock:[13],attach:[7,8],pi:[8],power:[9,10],rigor:[11],atp:[12]};
+const heads=[];let hi=0;
+for(const s of[1,-1])for(let k=0;k<4;k++)for(let j=0;j<5;j++){heads.push({s,a:Math.PI/4+k*Math.PI/2,bx:s*(.8+.5*j),off:(hi*.618)%1,i:hi,rad:.62,dl:.35});hi++}
+const TRK=2;
+const cov=(h,z)=>Math.abs(h.bx)>=z-3.6+.05;
+function hpose(h,t){const z=Zh(t);if(E(t)>.5&&cov(h,z))return pose(cyc(h.i,h.off,t));return[.62,.35,'rest']}
+const attF=[];for(let i=0;i<=400;i++){const tt=i/400*T;let n=0;heads.forEach(h=>{const p=hpose(h,tt)[2];if(p=='attach'||p=='pi'||p=='power'||p=='rigor')n++});attF.push(n/heads.length)}
+/* ---------- UI ---------- */
+[['Relaxed',0],['Neuromuscular junction',1.2],['Muscle AP & T-tubule',2.2],['Ca²⁺ release',4],['Cross-bridge cycling',5],['Ca²⁺ pumped back',10.5],['Relaxation',12]].forEach(([l,s])=>{const b=document.createElement('button');b.className='chip';b.innerHTML=l;b.onclick=()=>{t=s+.02;prevT=t;sync()};$('chips').appendChild(b)});
+const POINTS=[
+["The sliding filament model describes the interaction between actin and myosin within the sarcomere",['cyc']],
+["An action potential from a motor neurone triggers ACh release at the neuromuscular junction",['nmj']],
+["ACh binds to receptors on the sarcolemma, generating an action potential in the muscle fibre",['ap']],
+["The action potential travels through T-tubules, activating voltage-sensitive receptors",['tt']],
+["This triggers the release of Ca²⁺ ions from the sarcoplasmic reticulum. Ca²⁺ binds to troponin, causing a conformational change",['ca']],
+["Troponin moves tropomyosin away, exposing the myosin-binding site",['ca']],
+["Myosin heads attach to actin, form a cross-bridge, and initiate muscle contraction",['cyc']],
+["Myosin heads are energised by ATP hydrolysis. ADP and Pi are released from myosin, strengthening the bond",['cyc']],
+["Myosin heads pivot, pulling actin towards the M line",['cyc']],
+["This shortens the sarcomere, leading to muscle contraction",['cyc']],
+["ADP and Pi are released from myosin",['cyc']],
+["A new ATP molecule binds to myosin, causing it to detach from actin",['cyc']],
+["ATP is hydrolysed to re-cock the myosin head for another cycle",['cyc']],
+["If Ca²⁺ remains available, the cycle repeats, leading to sustained contraction",['cyc']],
+["When nerve stimulation ceases, Ca²⁺ ions are pumped actively back into the sarcoplasmic reticulum",['pump']],
+["Troponin returns to its resting state, allowing tropomyosin to cover actin-binding sites",['rel']],
+["Myosin can no longer bind to actin, and the sarcomere relaxes. The muscle returns to its relaxed state",['rel']]];
+const cards=POINTS.map(([x,ph],i)=>{const e=document.createElement('div');e.className='pt';e.innerHTML=`<span>${i+1}</span>${x}`;
+ e.onclick=()=>{t=PH.find(p=>p[3]==ph[0])[0]+(ph[0]=='cyc'?.8:.05);prevT=t;sync()};$('pts').appendChild(e);return e});
+function sync(){$('scrub').value=t}
+$('play').onclick=()=>{playing=!playing;if(playing&&t>=T)t=0;$('play').textContent=playing?'⏸ Pause':'▶ Play'};
+$('restart').onclick=()=>{t=0;prevT=0;playing=true;$('play').textContent='⏸ Pause'};
+$('spd').oninput=e=>{speed=+e.target.value;$('spdv').textContent=speed.toFixed(1)+'×'};
+$('scrub').oninput=e=>{t=+e.target.value;prevT=t};$('loop').onchange=e=>loop=e.target.checked;
+/* ---------- sound (Web Audio, synthesised) ---------- */
+let AC=null,snd=false;
+$('snd').onclick=()=>{snd=!snd;if(snd&&!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(snd&&AC.resume)AC.resume();$('snd').textContent=snd?'🔊 Sound: on':'🔇 Sound: off';if(snd)tone(660,.12,'sine',.1)};
+function tone(f,d=.15,type='sine',v=.12,f2=null,delay=0){if(!snd||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);
+ g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.008);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d+.05)}
+const pop=()=>tone(600+Math.random()*500,.09,'sine',.13,250);
+const EV=[[1.2,()=>tone(180,.4,'sine',.2,90)],[1.35,pop],[1.5,pop],[1.65,pop],[1.8,pop],[1.95,pop],[2.2,()=>tone(300,.6,'sawtooth',.06,1500)],
+[3,()=>{tone(900,.15,'square',.04,500);tone(700,.2,'square',.04,400,.16)}],
+[4,()=>[1046,1318,1568,2093].forEach((f,i)=>tone(f,.5,'sine',.07,null,i*.09))],[4.8,()=>tone(120,.25,'triangle',.25,55)],
+[10.5,()=>tone(900,.9,'sine',.1,200)],[12.2,()=>tone(220,.9,'triangle',.12,110)]];
+function fire(a,b){EV.forEach(([x,f])=>{if(a<x&&x<=b)f()});
+ if(E(b)>.5)[0,9,18,27,36].forEach(i=>{const h=heads[i];if(!cov(h,Zh(b)))return;const c1=b*RATE+h.off,c0=a*RATE+h.off,cr=th=>Math.floor(c1-th)!=Math.floor(c0-th);
+  if(cr(.25))tone(520+i*6,.04,'square',.025);if(cr(.45))tone(110+i,.13,'triangle',.1,65);if(cr(.9))tone(1400,.05,'sine',.03)})}
+/* ---------- 3D ---------- */
+const cv=$('c3d'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);cam.position.set(0,1.2,18);cam.lookAt(0,1,0);
+scene.add(new THREE.AmbientLight(0xffffff,.8));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(4,8,8);scene.add(dl);
+const world=new THREE.Group();world.rotation.set(.22,-.4,0);world.position.y=.3;scene.add(world);
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z),M=(c,o)=>new THREE.MeshPhongMaterial({color:c,transparent:o!=null,opacity:o==null?1:o});
+function cylX(r,len,c,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,14),M(c,o));m.rotation.z=Math.PI/2;return m}
+function label(txt,col){const c=document.createElement('canvas');c.width=300;c.height=64;const g=c.getContext('2d');g.fillStyle='rgba(10,16,30,.8)';g.fillRect(0,8,300,48);g.font='bold 24px sans-serif';g.textAlign='center';g.fillStyle=col;g.fillText(txt,150,42);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(3.2,.68,1);return s}
+function lab(txt,col,x,y,z){const s=label(txt,col);s.position.set(x,y,z);world.add(s);return s}
+// thick filament, M line
+world.add(cylX(.24,6,0xe8665a));const ml=new THREE.Mesh(new THREE.BoxGeometry(.05,3.2,3.2),M(0xffffff,.18));world.add(ml);
+// Z discs
+const zd=[1,-1].map(s=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.25,3.6,3.6),M(0x8a93a8,.55));world.add(m);return m});
+const zl=[lab('Z disc','#c8d0e0',0,2.3,0),lab('Z disc','#c8d0e0',0,2.3,0)];
+lab('M line','#ffffff',0,2.3,0);lab('Thick filament (myosin)','#ff9a8a',0,-1.65,1.2);
+// thin filaments with tropomyosin + troponin
+const thin=[];
+for(const s of[1,-1])for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2,g=new THREE.Group();g.position.set(0,Math.cos(a),Math.sin(a));
+ g.add(cylX(.09,3.6,0x5aa0ff));const tm=cylX(.035,3.4,0xe8e0a0);g.add(tm);const tn=[-1.1,0,1.1].map(x=>{const b=new THREE.Mesh(new THREE.SphereGeometry(.12,10,10),M(0x4be08a));b.position.x=x;g.add(b);return b});
+ world.add(g);thin.push({g,s,a,tm,tn})}
+lab('Thin filament (actin)','#8cc0ff',-3.2,-1.65,1.2);
+// myosin heads
+const UP=V3(0,1,0),_d=V3(0,0,0);
+function lever(m,a,b){_d.subVectors(b,a);const L=_d.length();m.position.copy(a).addScaledVector(_d,.5);m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(UP,_d.normalize())}
+const gLev=new THREE.CylinderGeometry(.045,.045,1,6),gBall=new THREE.SphereGeometry(.17,10,10);
+heads.forEach(h=>{h.lv=new THREE.Mesh(gLev,M(0xe8665a));h.bl=new THREE.Mesh(gBall,M(0xffb347));h.bl.scale.setScalar(h.i==TRK?1.5:1);world.add(h.lv,h.bl)});
+// sarcolemma, T-tubule, SR, neurone terminal
+const ZT=-2.2,sar=new THREE.Mesh(new THREE.BoxGeometry(14,.2,5),M(0xd9a066,.35));sar.position.set(0,3.9,-1.5);world.add(sar);lab('Sarcolemma','#f0c890',-5.2,4.6,-1.5);
+const tt=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,6.4,12),M(0xffe066,.3));tt.position.set(0,.65,ZT);world.add(tt);lab('T-tubule','#ffe9a0',1.9,1.6,ZT);
+const sr=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,10,16),M(0x33c9b0,.3));sr.rotation.z=Math.PI/2;sr.position.set(0,-2.7,-1.6);world.add(sr);lab('Sarcoplasmic reticulum','#7ef0da',-4,-3.6,-1.6);
+const vsr=new THREE.Mesh(new THREE.SphereGeometry(.3,12,12),M(0x888888));vsr.position.set(0,-2.5,ZT);world.add(vsr);
+const nt=new THREE.Mesh(new THREE.SphereGeometry(1,16,16),M(0xd9a066,.45));nt.scale.set(2.2,1.2,1.2);nt.position.set(0,5.7,ZT);world.add(nt);lab('Motor neurone terminal','#f0c890',-4,6.2,ZT);
+const rec=[-1.2,-.6,0,.6,1.2].map(x=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.3,.2,.3),M(0x999999));m.position.set(x,4.05,ZT);world.add(m);return m});
+const ach=[];for(let i=0;i<10;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.11,8,8),M(0xff6bd6));world.add(m);ach.push({m,r:i%5,d:i*.09+Math.random()*.1,x:(Math.random()-.5)*1.6})}
+const apS=[0,0].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.28,12,12),new THREE.MeshBasicMaterial({color:0xffee66}));m.visible=false;world.add(m);return m}),apT=apS[0].clone();apT.visible=false;world.add(apT);
+// Ca2+ particles
+const ca=[];thin.forEach((f,fi)=>f.tn.forEach((b,bi)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),new THREE.MeshBasicMaterial({color:0xffd24a}));world.add(m);ca.push({m,f,b,sx:(Math.random()-.5)*8,sz:-1.6+(Math.random()-.5)*.6,d:Math.random()*.5})}));
+const bp=V3(0,0,0);
+function updateScene(){
+ const z=Zh(t),e=E(t),cl=Ca(t);
+ zd.forEach((m,i)=>m.position.x=(i?-1:1)*z);zl[0].position.x=z;zl[1].position.x=-z;
+ thin.forEach(f=>{f.g.position.x=f.s*(z-1.8);const th=1.3*e,u=[-Math.cos(f.a),-Math.sin(f.a)],p=[-Math.sin(f.a),Math.cos(f.a)];
+  const oy=.12*(u[0]*Math.cos(th)+p[0]*Math.sin(th)),oz=.12*(u[1]*Math.cos(th)+p[1]*Math.sin(th));f.tm.position.set(0,oy,oz);
+  f.tn.forEach(b=>{b.position.y=oy*1.3;b.position.z=oz*1.3;b.material.color.setHex(cl>.9&&e>0?0xffe066:0x4be08a);b.scale.setScalar(1+.5*e)})});
+ heads.forEach(h=>{const[r,dl,st]=hpose(h,t),k=Math.min(1,dr*10);h.rad+=(r-h.rad)*k;h.dl+=(dl-h.dl)*k;h.st=st;
+  const P0=V3(h.bx,.24*Math.cos(h.a),.24*Math.sin(h.a)),P1=V3(h.bx+h.s*h.dl,h.rad*Math.cos(h.a),h.rad*Math.sin(h.a));lever(h.lv,P0,P1);h.bl.position.copy(P1);h.bl.material.color.setHex(SCOL[st])});
+ ca.forEach(c=>{const u=ss(4+c.d,4.9+c.d,t),v=ss(10.5+c.d,12+c.d,t),f=u*(1-v);c.f.g.localToWorld(bp.copy(c.b.position));world.worldToLocal(bp);
+  c.m.position.set(c.sx+(bp.x-c.sx)*f,-2.7+(bp.y+2.7)*f+Math.sin(t*6+c.sx)*.05*(1-f)*0,c.sz+(bp.z-c.sz)*f);c.m.scale.setScalar(1)});
+ // ACh
+ ach.forEach(a=>{const u=(t-1.3-a.d)/.9;a.m.visible=u>0&&t<3.6&&t>=1.2;const w=Math.min(1,Math.max(0,u));a.m.position.set(a.x*(1-w)+rec[a.r].position.x*w,5.2-1.1*w,ZT)});
+ rec.forEach(m=>m.material.color.setHex(t>2.2&&t<3.6?0xff6bd6:0x999999));
+ const au=ss(2.2,3,t);apS.forEach((m,i)=>{m.visible=t>2.2&&t<3.05;m.position.set((i?-1:1)*7*au,4.0,ZT)});
+ const tu=(t-3)/1;apT.visible=tu>0&&tu<1;apT.position.set(0,3.8-6.3*Math.min(1,Math.max(0,tu)),ZT);vsr.material.color.setHex(t>3.9&&t<4.6?0xffee66:0x888888);
+ nt.material.color.setHex(t>1.2&&t<2.2?0xffd9a0:0xd9a066);
+ const lv=(z-3.6)/1.4,sc=1-lv;const g=cl*.45;
+ sr.material.color.setHex(0x33c9b0);
+ $('len').textContent='Sarcomere length: '+(z*.5).toFixed(2)+' µm   ·   Ca²⁺ level: '+Math.round(cl*100)+'%';
+ return z}
+let drag=false,px=0,py=0;cv.onpointerdown=e=>{drag=true;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=false;
+cv.onpointermove=e=>{if(!drag)return;world.rotation.y+=(e.clientX-px)*.008;world.rotation.x=Math.max(-.3,Math.min(1.4,world.rotation.x+(e.clientY-py)*.006));px=e.clientX;py=e.clientY};
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.position.z=Math.max(9,Math.min(28,cam.position.z+e.deltaY*.014))},{passive:false});
+const gr=$('gr'),gx=gr.getContext('2d'),bd=$('band'),bx=bd.getContext('2d');
+function fit(){const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(2,devicePixelRatio);renderer.setPixelRatio(r);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();[gr,bd].forEach(c=>{c.width=c.clientWidth*r;c.height=c.clientHeight*r})}
+new ResizeObserver(fit).observe(cv);fit();window.addEventListener('resize',fit);
+/* ---------- graph ---------- */
+const PL=44,PR=12,PT=12,PB=34;
+function drawGraph(){const r=gr.width/gr.clientWidth,W=gr.width,H=gr.height,L=PL*r,R=W-PR*r,Tp=PT*r,B=H-PB*r,X=x=>L+x/T*(R-L),Y=v=>B-v*(B-Tp);gx.clearRect(0,0,W,H);gx.font=`${11*r}px system-ui`;
+ const cols=['#1a2a44','#3a3320','#3a2418','#2a1f3d','#1b2f3a','#3a2024','#173528','#1a2a44'];PH.forEach((p,i)=>{gx.fillStyle=cols[i];gx.globalAlpha=.6;gx.fillRect(X(p[0]),Tp,X(Math.min(T,p[1]))-X(p[0]),B-Tp);gx.globalAlpha=1});
+ gx.strokeStyle='#243350';gx.fillStyle='#9fb0cc';gx.textAlign='right';gx.lineWidth=r;for(let v=0;v<=1;v+=.25){gx.beginPath();gx.moveTo(L,Y(v));gx.lineTo(R,Y(v));gx.stroke();gx.fillText(v.toFixed(2),L-5*r,Y(v)+4*r)}
+ gx.textAlign='center';gx.fillText('Time (s, schematic)',(L+R)/2,H-5*r);[0,2,4,6,8,10,12,14,16].forEach(x=>gx.fillText(x,X(x),B+14*r));
+ const tr=[[tt=>Ca(tt),'#ffd24a'],[tt=>(Zh(tt)*.5-1.7)/.9,'#9fe0ff'],[tt=>{const i=Math.min(400,Math.round(tt/T*400));return attF[i]/.5},'#ff6b6b']];
+ tr.forEach(([f,c])=>{gx.beginPath();for(let i=0;i<=320;i++){const x=i/320*T;i?gx.lineTo(X(x),Y(f(x))):gx.moveTo(X(x),Y(f(x)))}gx.strokeStyle=c+'55';gx.lineWidth=2*r;gx.stroke();
+  gx.beginPath();for(let i=0;i<=320;i++){const x=Math.min(t,i/320*T);i?gx.lineTo(X(x),Y(f(x))):gx.moveTo(X(x),Y(f(x)))}gx.strokeStyle=c;gx.lineWidth=3*r;gx.stroke();gx.fillStyle=c;gx.beginPath();gx.arc(X(t),Y(f(t)),5*r,0,7);gx.fill()});
+ gx.strokeStyle='#ffffff44';gx.beginPath();gx.moveTo(X(t),Tp);gx.lineTo(X(t),B);gx.stroke()}
+let gd=false;const gt=e=>{const rc=gr.getBoundingClientRect();t=Math.max(0,Math.min(T,(e.clientX-rc.left-PL)/(rc.width-PL-PR)*T));prevT=t;sync()};
+gr.onpointerdown=e=>{gd=true;gr.setPointerCapture(e.pointerId);gt(e)};gr.onpointermove=e=>gd&&gt(e);gr.onpointerup=()=>gd=false;
+/* ---------- band diagram ---------- */
+function drawBand(z){const r=bd.width/bd.clientWidth,W=bd.width,H=bd.height,s=(W*.86)/(2*5.2),cx=W/2,cy=H*.5,hh=34*r,X=x=>cx+x*s;bx.clearRect(0,0,W,H);bx.font=`${11*r}px system-ui`;bx.textAlign='center';
+ bx.fillStyle='#2c5f9e';bx.fillRect(X(-z),cy-hh/2,2*z*s,hh);bx.fillStyle='#b8453a';bx.fillRect(X(-3),cy-hh,6*s,2*hh);
+ const hz=Math.max(0,z-3.6);if(hz>0){bx.fillStyle='#ffb3a0';bx.globalAlpha=.55;bx.fillRect(X(-hz),cy-hh,2*hz*s,2*hh);bx.globalAlpha=1}
+ bx.fillStyle='#fff';bx.fillRect(X(-z)-2*r,cy-hh*1.3,4*r,2.6*hh);bx.fillRect(X(z)-2*r,cy-hh*1.3,4*r,2.6*hh);bx.fillRect(X(0)-r,cy-hh*1.3,2*r,2.6*hh);
+ bx.fillStyle='#e6edf7';bx.fillText('A band (constant)',X(0),cy-hh-8*r);bx.fillText('Z',X(-z),cy+hh*1.3+14*r);bx.fillText('Z',X(z),cy+hh*1.3+14*r);bx.fillText('M',X(0),cy+hh*1.3+14*r);
+ bx.fillText('I band',X(-(z+3)/2),cy+hh+14*r);bx.fillText('I band',X((z+3)/2),cy+hh+14*r);if(hz>.3)bx.fillText('H zone',X(0),cy+hh+14*r)}
+/* ---------- loop ---------- */
+function frame(now){dr=Math.min(.05,(now-last)/1000);last=now;const dt=playing?dr*speed:0;
+ if(playing){const a=t;t+=dt;if(t>=T){if(loop){t=0;prevT=0}else{t=T;playing=false;$('play').textContent='▶ Play'}}else{fire(a,t)}$('scrub').value=t}
+ const z=updateScene(),p=phase(t),hd=heads[TRK],ph=cyc(hd.i,hd.off,t);$('ph').textContent=p[2];$('cap').textContent=p[4];
+ const st=hd.st;$('step').textContent=(p[3]=='cyc'||(E(t)>.5&&cov(hd,z)))?'Tracked head ▸ '+STEP[st]:'';
+ let on=new Set(PH.indexOf(p)>=0?POINTS.map((q,i)=>q[1].includes(p[3])&&p[3]!='cyc'?i+1:0).filter(Boolean):[]);
+ if(p[3]=='cyc'){on=new Set([1,10,14].concat(SPT[st]||[]))}
+ cards.forEach((c,i)=>c.classList.toggle('on',on.has(i+1)));
+ renderer.render(scene,cam);drawGraph();drawBand(z);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
