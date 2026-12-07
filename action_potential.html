@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resting & Action Potentials – Interactive 3D Explainer</title>
+<link rel="icon" type="image/png" href="zijunlogo.png">
+<link rel="apple-touch-icon" href="zijunlogo.png">
+<style>
+:root{--bg:#0b1220;--panel:#121b2e;--line:#243350;--tx:#e6edf7;--mut:#9fb0cc;--ac:#4fd1c5;--na:#ff9a3d;--k:#c58bff;--an:#5a8bd6;--pump:#3ddc97}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+header img{width:44px;height:44px;border-radius:10px;object-fit:contain}
+h1{font-size:20px;margin:0}header p{margin:0;color:var(--mut);font-size:13px}
+main{max-width:1280px;margin:0 auto;padding:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;position:relative}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+#c3d,#gr{width:100%;height:440px;display:block;border-radius:10px;background:#0a1020;touch-action:none}
+#gr{cursor:crosshair}
+.hud{position:absolute;left:22px;top:44px;pointer-events:none;max-width:70%}
+.hud b{font-size:26px;color:var(--ac)}.hud div{font-size:13px;color:var(--tx);text-shadow:0 1px 3px #000}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+button,.chip{background:#1b2742;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 13px;font:inherit;cursor:pointer}
+button:hover,.chip:hover{border-color:var(--ac)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:5px 10px}
+label{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:8px}
+input[type=range]{accent-color:var(--ac)}
+#scrub{width:220px}
+h3{margin:22px 0 10px;font-size:17px}
+.pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.pt{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 46px;position:relative;cursor:pointer;font-size:14px;transition:.2s}
+.pt span{position:absolute;left:10px;top:9px;width:26px;height:26px;border-radius:50%;background:#1b2742;display:grid;place-items:center;font-size:12px;color:var(--ac)}
+.pt.on{border-color:var(--ac);background:#15304a;box-shadow:0 0 0 1px var(--ac) inset}
+.pt.on span{background:var(--ac);color:#06201e}
+canvas#prop{width:100%;height:150px;display:block;background:#0a1020;border-radius:10px}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <img src="zijunlogo.png" alt="Zijun logo" onerror="this.style.display='none'">
+  <div><h1>Explain the formation of resting and action potentials <small style="color:var(--mut);font-weight:400">[12m]</small></h1>
+  <p>Interactive 3D membrane model + live membrane-potential graph. Drag the 3D view to rotate, scroll to zoom.</p></div>
+</header>
+<main>
+  <div class="ctl">
+    <button id="play">⏸ Pause</button>
+    <button id="restart">⟲ Restart</button>
+    <label>Speed <input id="spd" type="range" min="0.1" max="3" step="0.1" value="1"><b id="spdv">1.0×</b></label>
+    <label>Time <input id="scrub" type="range" min="0" max="7" step="0.01" value="0"></label>
+    <label><input id="loop" type="checkbox" checked> Loop</label>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>3D membrane cross-section</h2>
+      <canvas id="c3d"></canvas>
+      <div class="hud"><b id="vm">-70 mV</b><div id="ph">Resting potential</div><div id="cap" style="color:var(--mut);margin-top:4px"></div></div>
+      <div class="legend">
+        <span><i style="background:var(--na)"></i>Na⁺</span><span><i style="background:var(--k)"></i>K⁺</span><span><i style="background:var(--an)"></i>Large anions (A⁻)</span>
+        <span><i style="background:#ff8a3d;border-radius:2px"></i>Voltage-gated Na⁺ channel</span><span><i style="background:#b36bff;border-radius:2px"></i>Voltage-gated K⁺ channel</span>
+        <span><i style="background:#d9a3ff;border-radius:2px"></i>K⁺ leak channel</span><span><i style="background:var(--pump);border-radius:2px"></i>Na⁺/K⁺ pump</span>
+        <span>▲ Top = outside · ▼ Bottom = inside the neurone</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Membrane potential vs time</h2>
+      <canvas id="gr"></canvas>
+      <div class="legend"><span>Click / drag on the graph to scrub through time.</span><span>Dashed: resting −70 mV, threshold −55 mV, 0 mV.</span></div>
+    </div>
+  </div>
+
+  <h3>The 12 mark-scheme points <small style="color:var(--mut);font-weight:400">(click a point to jump to the matching stage)</small></h3>
+  <div class="pts" id="pts"></div>
+
+  <h3>Propagation: unmyelinated vs myelinated axon (points 11–12)</h3>
+  <div class="card"><canvas id="prop"></canvas>
+    <div class="legend"><span>Top: continuous conduction. Bottom: saltatory conduction – the impulse jumps between nodes of Ranvier (gaps in the myelin), so it travels faster. Refractory region behind the impulse prevents backward travel.</span></div></div>
+</main>
+<footer>Zijun · Neurone electrophysiology explainer · Values are typical textbook figures</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+/* ---------- membrane potential curve (monotone cubic) ---------- */
+const T=7, KF=[[0,-70],[1,-70],[1.45,-55],[1.9,-5],[2.3,35],[2.9,-40],[3.4,-82],[4.4,-80],[5.4,-70],[7,-70]];
+const xs=KF.map(k=>k[0]),ys=KF.map(k=>k[1]),n=xs.length,d=[],m=[];
+for(let i=0;i<n-1;i++)d[i]=(ys[i+1]-ys[i])/(xs[i+1]-xs[i]);
+m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2;
+for(let i=0;i<n-1;i++){if(d[i]==0){m[i]=m[i+1]=0}else{const a=m[i]/d[i],b=m[i+1]/d[i],s=a*a+b*b;if(s>9){const q=3/Math.sqrt(s);m[i]=q*a*d[i];m[i+1]=q*b*d[i]}}}
+function V(t){t=Math.max(0,Math.min(T,t));let i=0;while(i<n-2&&t>xs[i+1])i++;const h=xs[i+1]-xs[i],u=(t-xs[i])/h,u2=u*u,u3=u2*u;
+ return (2*u3-3*u2+1)*ys[i]+(u3-2*u2+u)*h*m[i]+(-2*u3+3*u2)*ys[i+1]+(u3-u2)*h*m[i+1]}
+const PH=[[0,1,'Resting potential','rest','Na⁺/K⁺ pump + K⁺ leak keep the inside at about −70 mV. K⁺ leaks out; anions stay trapped.'],
+[1,1.45,'Stimulus reaches threshold','stim','A stimulus opens a few voltage-gated Na⁺ channels; Na⁺ trickles in towards −55 mV.'],
+[1.45,2.3,'Depolarisation','dep','Threshold passed: positive feedback opens more Na⁺ channels. Na⁺ floods in; Vm peaks near +35 mV.'],
+[2.3,3.4,'Repolarisation','rep','Na⁺ channels inactivate (ball blocks pore); voltage-gated K⁺ channels open and K⁺ rushes out.'],
+[3.4,4.4,'Hyperpolarisation (undershoot)','hyp','K⁺ channels close slowly, so too much K⁺ leaves: Vm dips below −70 mV. Na⁺ channels are in refractory state.'],
+[4.4,5.4,'Recovery','rec','K⁺ channels close, Na⁺ channels reset, Na⁺/K⁺ pump restores ion gradients → −70 mV.'],
+[5.4,7,'Resting potential','rest','Back at rest: ready for the next stimulus.']];
+const phase=t=>PH.find(p=>t<p[1])||PH[PH.length-1];
+
+/* ---------- state ---------- */
+let t=0,playing=true,speed=1,loop=true,last=performance.now();
+/* ---------- UI ---------- */
+const chipDefs=[['Resting',0],['Stimulus',1],['Depolarisation',1.45],['Repolarisation',2.3],['Hyperpolarisation',3.4],['Recovery',4.4]];
+chipDefs.forEach(([l,s])=>{const b=document.createElement('button');b.className='chip';b.textContent=l;b.onclick=()=>{t=s+.02;sync()};$('chips').appendChild(b)});
+const POINTS=[
+["Resting potential is the electrical potential difference across a non-conducting neurone membrane, typically around −70mV",['rest']],
+["For every ATP hydrolysed, the Na⁺/K⁺ pump actively transports 3Na⁺ out and 2K⁺ into the neuron, creating a concentration gradient and a slight net outward positive charge movement",['rest']],
+["The membrane is ~50–100 times more permeable to K⁺ than Na⁺ due to abundant K⁺ leak channels and fewer Na⁺ leak channels",['rest']],
+["K⁺ diffuses out down its concentration gradient until balanced by inward electrical attraction, while large intracellular anions stay trapped inside",['rest']],
+["An action potential is a rapid, temporary reversal in membrane potential along a neurone when stimulated above the threshold (−55mV)",['stim']],
+["A stimulus opens voltage-gated Na⁺ channels, allowing a rapid influx of Na⁺ into the neurone down its electrochemical gradient; membrane potential becomes less negative, crosses 0mV, and peaks around +30mV to +40mV",['dep']],
+["Initial Na⁺ entry depolarises the membrane further, opening more voltage-gated Na⁺ channels in a positive feedback loop until Na⁺ channels inactivate near the peak",['dep']],
+["During Repolarisation, voltage-gated Na⁺ channels inactivate while voltage-gated K⁺ channels open, allowing K⁺ efflux out of the cell and restoring negative internal potential",['rep']],
+["As voltage-gated K⁺ channels close and Na⁺/K⁺ pumps restore ion gradients and Na⁺ channels reset, the −70mV resting potential is then re-established",['hyp','rec']],
+["Action potentials obey the all-or-nothing principle; subthreshold stimuli fail to trigger one, whereas threshold or suprathreshold stimuli generate a full action potential of constant amplitude",['stim']],
+["Because recently depolarised regions enter a refractory period and cannot immediately fire again, action potentials propagate in one direction along the axon without reversing",['rep','hyp']],
+["In myelinated axons, action potentials jump from one node of Ranvier to the next, greatly increasing propagation speed compared with continuous conduction in unmyelinated axons",[]]];
+const cards=POINTS.map(([txt,ph],i)=>{const e=document.createElement('div');e.className='pt';e.innerHTML=`<span>${i+1}</span>${txt}`;
+ e.onclick=()=>{const key=ph[0];if(key){t=PH.find(p=>p[3]==key)[0]+.05;sync()}else{$('prop').scrollIntoView({behavior:'smooth'})}};$('pts').appendChild(e);return e});
+function sync(){$('scrub').value=t}
+$('play').onclick=()=>{playing=!playing;if(playing&&t>=T)t=0;$('play').textContent=playing?'⏸ Pause':'▶ Play'};
+$('restart').onclick=()=>{t=0;playing=true;$('play').textContent='⏸ Pause'};
+$('spd').oninput=e=>{speed=+e.target.value;$('spdv').textContent=speed.toFixed(1)+'×'};
+$('scrub').oninput=e=>{t=+e.target.value};
+$('loop').onchange=e=>loop=e.target.checked;
+
+/* ---------- 3D scene ---------- */
+const cv=$('c3d'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);cam.position.set(0,2,15);cam.lookAt(0,0,0);
+scene.add(new THREE.AmbientLight(0xffffff,.75));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(4,8,6);scene.add(dl);
+const world=new THREE.Group();world.rotation.set(.38,-.5,0);scene.add(world);
+const slabMat=new THREE.MeshPhongMaterial({color:0x2b6cb0,transparent:true,opacity:.35});
+world.add(new THREE.Mesh(new THREE.BoxGeometry(13,1,7.4),slabMat));
+const CH=[['na',-4.2,-1.4],['na',-1.6,1.5],['k',1.6,-1.4],['k',4.2,1.5],['leak',-4.2,1.5],['leak',4.2,-1.5],['pump',0,-1.4],['pump',0,1.9]];
+const COL={na:0xff8a3d,k:0xb36bff,leak:0xd9a3ff,pump:0x3ddc97},RAD={na:.5,k:.5,leak:.26,pump:.78};
+/* lipid heads (skip near channels) */
+const hp=[];for(let x=-6.2;x<=6.2;x+=.6)for(let z=-3.4;z<=3.4;z+=.6)if(!CH.some(c=>Math.hypot(c[1]-x,c[2]-z)<RAD[c[0]]+.45)){hp.push([x,.62,z]);hp.push([x,-.62,z])}
+const heads=new THREE.InstancedMesh(new THREE.SphereGeometry(.27,8,8),new THREE.MeshPhongMaterial({color:0xf2c27b}),hp.length),mm=new THREE.Matrix4();
+hp.forEach((p,i)=>{mm.setPosition(p[0],p[1],p[2]);heads.setMatrixAt(i,mm)});world.add(heads);
+function label(txt,col){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='rgba(10,16,30,.8)';g.fillRect(0,8,256,48);g.font='bold 26px sans-serif';g.textAlign='center';g.fillStyle=col;g.fillText(txt,128,44);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(2.8,.7,1);return s}
+const LAB={na:['Na⁺ channel','#ffb070'],k:['K⁺ channel','#d4a8ff'],leak:['K⁺ leak','#e6c8ff'],pump:['Na⁺/K⁺ pump','#7df0b8']},seen={};
+const chans=CH.map(([ty,x,z])=>{const g=new THREE.Group();g.position.set(x,0,z);
+ const tube=new THREE.Mesh(new THREE.CylinderGeometry(RAD[ty],RAD[ty],ty=='pump'?2.2:1.9,20,1,true),new THREE.MeshPhongMaterial({color:COL[ty],side:THREE.DoubleSide,transparent:true,opacity:.85}));g.add(tube);
+ let gate=null,ball=null;
+ if(ty=='na'){gate=new THREE.Mesh(new THREE.BoxGeometry(1,.14,.7),new THREE.MeshPhongMaterial({color:0xffe0c0}));gate.position.y=.85;g.add(gate);
+  ball=new THREE.Mesh(new THREE.SphereGeometry(.3,12,12),new THREE.MeshPhongMaterial({color:0xff3d5a}));ball.position.y=-.45;ball.scale.setScalar(.001);g.add(ball)}
+ if(ty=='k'){gate=new THREE.Mesh(new THREE.BoxGeometry(1,.14,.7),new THREE.MeshPhongMaterial({color:0xe8d0ff}));gate.position.y=-.85;g.add(gate)}
+ if(!seen[ty]){seen[ty]=1;const s=label(...LAB[ty]);s.position.y=2;g.add(s)}
+ world.add(g);return{ty,x,z,g,gate,ball,open:0,inact:0}});
+/* ions */
+const IG={na:new THREE.SphereGeometry(.2,10,10),k:new THREE.SphereGeometry(.24,10,10),an:new THREE.BoxGeometry(.42,.42,.42)};
+const IM={na:new THREE.MeshPhongMaterial({color:0xff9a3d}),k:new THREE.MeshPhongMaterial({color:0xc58bff}),an:new THREE.MeshPhongMaterial({color:0x5a8bd6})};
+const amb=[];function addAmb(ty,side,N){for(let i=0;i<N;i++){const me=new THREE.Mesh(IG[ty],IM[ty]);const y=(1+Math.random()*4)*side;me.position.set((Math.random()-.5)*11.5,y,(Math.random()-.5)*6.4);world.add(me);
+ amb.push({me,side,sp:ty=='an'?.5:1,v:new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5)})}}
+addAmb('na',1,34);addAmb('na',-1,6);addAmb('k',-1,34);addAmb('k',1,6);addAmb('an',-1,22);
+const trav=[];
+function spawn(ty,c,dir,delay){const me=new THREE.Mesh(IG[ty],IM[ty]);me.visible=false;world.add(me);
+ trav.push({me,x:c.x+(Math.random()-.5)*.2,z:c.z+(Math.random()-.5)*.2,y0:-3.4*dir,y1:3.4*dir,t:-(delay||0),dur:1.1})}
+const acc={na:0,k:0,leak:0,pump:0};let pumpPulse=0;
+function sim(dt){
+ const na=t>=1.15&&t<2.3,naAct=t>=1.15&&t<3.0,naIn=t>=2.3&&t<4.4,kOp=t>=2.4&&t<4.3;
+ chans.forEach(c=>{if(c.ty=='na'){c.open+=((naAct?1:0)-c.open)*Math.min(1,dr*8);c.inact+=((naIn?1:0)-c.inact)*Math.min(1,dr*8);c.gate.position.x=c.open*.95;c.ball.scale.setScalar(.001+c.inact)}
+  if(c.ty=='k'){c.open+=((kOp?1:0)-c.open)*Math.min(1,dr*8);c.gate.position.x=c.open*.95}});
+ if(dt<=0)return;
+ const rNa=na?(t<1.45?4:20):0,rK=kOp?18:0;
+ acc.na+=rNa*dt;acc.k+=rK*dt;acc.leak+=(t>=2.4&&t<4.3?.4:1.2)*dt;acc.pump+=dt;
+ const nas=chans.filter(c=>c.ty=='na'),ks=chans.filter(c=>c.ty=='k'),lk=chans.filter(c=>c.ty=='leak'),pm=chans.filter(c=>c.ty=='pump');
+ while(acc.na>=1){acc.na--;spawn('na',nas[Math.random()*nas.length|0],-1)}
+ while(acc.k>=1){acc.k--;spawn('k',ks[Math.random()*ks.length|0],1)}
+ while(acc.leak>=1){acc.leak--;spawn('k',lk[Math.random()*lk.length|0],1)}
+ if(acc.pump>=(t>=4.4&&t<5.4?.8:1.5)){acc.pump=0;pumpPulse=1;pm.forEach(c=>{for(let i=0;i<3;i++)spawn('na',c,1,i*.15);for(let i=0;i<2;i++)spawn('k',c,-1,.08+i*.2)})}
+ for(let i=trav.length-1;i>=0;i--){const q=trav[i];q.t+=dt/q.dur;if(q.t<0)continue;if(q.t>=1){world.remove(q.me);trav.splice(i,1);continue}
+  q.me.visible=true;q.me.position.set(q.x+Math.sin(q.t*9)*.06,q.y0+(q.y1-q.y0)*q.t,q.z);q.me.scale.setScalar(Math.min(1,q.t*6,(1-q.t)*6))}
+ amb.forEach(a=>{const p=a.me.position,v=a.v;v.x+=(Math.random()-.5)*dt*14;v.y+=(Math.random()-.5)*dt*14;v.z+=(Math.random()-.5)*dt*14;v.clampLength(.3,1.4*a.sp);p.addScaledVector(v,dt*1.6);
+  if(Math.abs(p.x)>5.8)v.x*=-1,p.x=Math.sign(p.x)*5.8;if(Math.abs(p.z)>3.2)v.z*=-1,p.z=Math.sign(p.z)*3.2;
+  const yy=p.y*a.side;if(yy<1.1)v.y=Math.abs(v.y)*a.side,p.y=1.1*a.side;if(yy>5.2)v.y=-Math.abs(v.y)*a.side,p.y=5.2*a.side})}
+chans.filter(c=>c.ty=='pump').forEach(c=>c.g.userData.p=1);
+/* camera drag/zoom */
+let drag=false,px=0,py=0;cv.onpointerdown=e=>{drag=true;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=false;
+cv.onpointermove=e=>{if(!drag)return;world.rotation.y+=(e.clientX-px)*.008;world.rotation.x=Math.max(-.2,Math.min(1.4,world.rotation.x+(e.clientY-py)*.006));px=e.clientX;py=e.clientY};
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.position.z=Math.max(8,Math.min(24,cam.position.z+e.deltaY*.012))},{passive:false});
+function fit(){const w=cv.clientWidth,h=cv.clientHeight;renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+ const g=$('gr'),r=Math.min(2,devicePixelRatio);g.width=g.clientWidth*r;g.height=g.clientHeight*r;const p=$('prop');p.width=p.clientWidth*r;p.height=p.clientHeight*r}
+new ResizeObserver(fit).observe(cv);new ResizeObserver(fit).observe($('gr'));fit();
+
+/* ---------- graph ---------- */
+const gr=$('gr'),gx=gr.getContext('2d');
+const PADL=56,PADR=14,PADT=14,PADB=40;
+function mapx(tt){return PADL+(tt/T)*(gr.width-PADL*2/ (devicePixelRatio>1?1:1)*0-PADL-PADR)}
+function drawGraph(){const r=gr.width/gr.clientWidth,W=gr.width,H=gr.height,L=PADL*r,Rr=W-PADR*r,Tp=PADT*r,B=H-PADB*r;
+ const X=tt=>L+(tt/T)*(Rr-L),Y=v=>Tp+(50-v)/(145)*(B-Tp);
+ gx.clearRect(0,0,W,H);gx.font=`${11*r}px system-ui`;
+ const cols={rest:'#1a2a44',stim:'#3a3320',dep:'#3a2418',rep:'#2a1f3d',hyp:'#1b2f3a',rec:'#173528'};
+ PH.forEach(p=>{gx.fillStyle=cols[p[3]];gx.globalAlpha=.55;gx.fillRect(X(p[0]),Tp,X(p[1])-X(p[0]),B-Tp);gx.globalAlpha=1});
+ gx.strokeStyle='#243350';gx.fillStyle='#9fb0cc';gx.textAlign='right';gx.lineWidth=1*r;
+ for(let v=-90;v<=50;v+=20){gx.beginPath();gx.moveTo(L,Y(v));gx.lineTo(Rr,Y(v));gx.stroke();gx.fillText(v,L-6*r,Y(v)+4*r)}
+ gx.save();gx.translate(14*r,(Tp+B)/2);gx.rotate(-Math.PI/2);gx.textAlign='center';gx.fillText('Membrane potential (mV)',0,0);gx.restore();
+ gx.textAlign='center';gx.fillText('Time (ms, schematic)',(L+Rr)/2,H-6*r);
+ [[ -70,'#4fd1c5','Resting −70'],[-55,'#ffb347','Threshold −55'],[0,'#9fb0cc','0']].forEach(([v,c,tx])=>{gx.setLineDash([6*r,5*r]);gx.strokeStyle=c;gx.beginPath();gx.moveTo(L,Y(v));gx.lineTo(Rr,Y(v));gx.stroke();gx.setLineDash([]);gx.fillStyle=c;gx.textAlign='left';gx.fillText(tx,Rr-84*r,Y(v)-4*r)});
+ gx.textAlign='center';PH.forEach(p=>{if(p[1]-p[0]>.8){gx.fillStyle='#9fb0cc';gx.fillText(p[2].split(' (')[0].replace('Stimulus reaches threshold','Stimulus'),(X(p[0])+X(p[1]))/2,B+16*r)}});
+ gx.beginPath();for(let i=0;i<=300;i++){const tt=i/300*T;i?gx.lineTo(X(tt),Y(V(tt))):gx.moveTo(X(tt),Y(V(tt)))}gx.strokeStyle='#3a4c70';gx.lineWidth=2*r;gx.stroke();
+ gx.beginPath();for(let i=0;i<=300;i++){const tt=Math.min(t,i/300*T);i?gx.lineTo(X(tt),Y(V(tt))):gx.moveTo(X(tt),Y(V(tt)))}gx.strokeStyle='#4fd1c5';gx.lineWidth=3.5*r;gx.stroke();
+ const cx=X(t),cy=Y(V(t));gx.fillStyle='#4fd1c5';gx.shadowColor='#4fd1c5';gx.shadowBlur=14*r;gx.beginPath();gx.arc(cx,cy,6*r,0,7);gx.fill();gx.shadowBlur=0;
+ gx.strokeStyle='#4fd1c533';gx.lineWidth=r;gx.beginPath();gx.moveTo(cx,Tp);gx.lineTo(cx,B);gx.stroke()}
+let gdrag=false;const gt=e=>{const rc=gr.getBoundingClientRect(),r=gr.width/gr.clientWidth;const L=PADL,Rr=rc.width-PADR;t=Math.max(0,Math.min(T,(e.clientX-rc.left-L)/(Rr-L)*T));sync()};
+gr.onpointerdown=e=>{gdrag=true;gr.setPointerCapture(e.pointerId);gt(e)};gr.onpointermove=e=>gdrag&&gt(e);gr.onpointerup=()=>gdrag=false;
+
+/* ---------- propagation canvas ---------- */
+const pc=$('prop'),px2=pc.getContext('2d');let pt=0;
+function drawProp(dt){pt+=dt;const r=pc.width/pc.clientWidth,W=pc.width,H=pc.height,x0=30*r,x1=W-30*r,N=8;px2.clearRect(0,0,W,H);px2.font=`${12*r}px system-ui`;px2.fillStyle='#9fb0cc';
+ const lane=(y,my)=>{px2.fillStyle='#2b3a5c';px2.fillRect(x0,y-7*r,x1-x0,14*r);
+  if(my){const seg=(x1-x0)/N;for(let i=0;i<N;i++){px2.fillStyle='#d9b86a';px2.fillRect(x0+i*seg+6*r,y-18*r,seg-12*r,36*r)}
+   px2.fillStyle='#9fb0cc';px2.fillText('Node of Ranvier',x0+seg*3-34*r,y+34*r)}};
+ const y1=H*.28,y2=H*.72;lane(y1,false);lane(y2,true);px2.fillStyle='#9fb0cc';px2.fillText('Unmyelinated – continuous (slow)',x0,y1-18*r);px2.fillText('Myelinated – saltatory (fast)',x0,y2-26*r);
+ const u1=(pt%6)/6,xp=x0+u1*(x1-x0);const g1=px2.createLinearGradient(xp-60*r,0,xp+10*r,0);g1.addColorStop(0,'#5a2a2a');g1.addColorStop(.35,'#ff5a4a00');g1.addColorStop(1,'#ff5a4a');
+ px2.fillStyle='#3a2230';px2.fillRect(Math.max(x0,xp-90*r),y1-7*r,Math.min(90*r,xp-x0),14*r);
+ px2.fillStyle='#ff6b4a';px2.shadowColor='#ff6b4a';px2.shadowBlur=14*r;px2.beginPath();px2.arc(xp,y1,9*r,0,7);px2.fill();
+ const u2=(pt%1.2)/1.2,k=Math.floor(u2*N),seg=(x1-x0)/N,xn=x0+seg*(k+.5);
+ px2.beginPath();px2.arc(xn,y2,9*r,0,7);px2.fill();px2.shadowBlur=0;
+ if(k>0){px2.fillStyle='#3a2230';px2.beginPath();px2.arc(xn-seg,y2,6*r,0,7);px2.fill()}
+ px2.fillStyle='#9fb0cc';px2.textAlign='right';px2.fillText('→ direction of travel (refractory region behind)',x1,H-6*r);px2.textAlign='left'}
+
+/* ---------- main loop ---------- */
+let dr=0;
+function frame(now){dr=Math.min(.05,(now-last)/1000);last=now;const dt=playing?dr*speed:0;
+ if(playing){t+=dt;if(t>=T){if(loop)t=0;else{t=T;playing=false;$('play').textContent='▶ Play'}}$('scrub').value=t}
+ sim(dt);
+ const v=V(t),p=phase(t);$('vm').textContent=v.toFixed(0)+' mV';$('ph').textContent=p[2];$('cap').textContent=p[4];
+ slabMat.color.setRGB(.17+.65*Math.max(0,(v+90)/140),.42-.2*Math.max(0,(v+90)/140),.69-.5*Math.max(0,(v+90)/140));
+ pumpPulse=Math.max(0,pumpPulse-dr*2.5);chans.filter(c=>c.ty=='pump').forEach(c=>c.g.scale.set(1+.12*pumpPulse,1,1+.12*pumpPulse));
+ cards.forEach((c,i)=>c.classList.toggle('on',POINTS[i][1].includes(p[3])));
+ renderer.render(scene,cam);drawGraph();drawProp(dt);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
