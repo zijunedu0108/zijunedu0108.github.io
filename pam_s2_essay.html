@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kad Ingatan Esei PAM S2</title>
+<link rel="icon" href="zijunlogo.png">
+<link rel="apple-touch-icon" href="zijunlogo.png">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#1d2433;--mu:#667;--pri:#3b5bdb;--ok:#2f9e44;--okb:#d3f9d8;--no:#e03131;--nob:#ffe3e3;--bd:#dde2ee}
+@media(prefers-color-scheme:dark){:root{--bg:#151a26;--card:#1f2637;--tx:#e8ecf5;--mu:#9aa5bd;--pri:#7c93ff;--okb:#17381f;--nob:#3d1b1d;--bd:#323b52}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+header img{width:36px;height:36px;border-radius:8px}header h1{font-size:1.05rem;margin:0;flex:1}
+button{font:inherit;cursor:pointer;color:var(--tx)}
+.nb{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:8px 14px}
+.wrap{display:grid;grid-template-columns:1fr 250px;gap:14px;max-width:1050px;margin:14px auto;padding:0 12px}
+@media(max-width:800px){.wrap{grid-template-columns:1fr}}
+.modes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.modes button{border:1px solid var(--bd);background:var(--card);border-radius:20px;padding:6px 12px;font-size:.85rem}
+.modes button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.card,.side{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+.meta{display:flex;justify-content:space-between;color:var(--mu);font-size:.85rem;margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.q{font-size:1.2rem;font-weight:700;margin:6px 0 14px}.q small{display:block;font-weight:400;color:var(--mu);font-size:.8rem}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--bd);background:var(--bg);border-radius:10px;padding:11px 12px;margin-bottom:9px}
+.opt:hover:not(:disabled){border-color:var(--pri)}.opt:disabled{cursor:default;opacity:1}
+.opt.ok{border-color:var(--ok);background:var(--okb)}.opt.no{border-color:var(--no);background:var(--nob)}
+.opt.pick{outline:3px solid var(--pri);outline-offset:1px}
+.opt i{display:block;font-style:normal;font-size:.78rem;margin-top:4px;color:var(--mu)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;background:var(--ok);box-shadow:0 0 8px var(--ok)}.opt.no .dot{background:var(--no);box-shadow:0 0 8px var(--no)}
+.next{margin-top:6px;width:100%;padding:11px;border:0;border-radius:10px;background:var(--pri);color:#fff;font-weight:700}
+.sc{font-weight:700}
+.side h3{margin:0 0 8px;font-size:1rem}.side ol{margin:0;padding-left:22px;font-size:.88rem}.side li{padding:3px 0}.side li.me{color:var(--pri);font-weight:700}.side li span{float:right}
+#ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:20}
+#ov div{background:var(--card);padding:22px;border-radius:14px;width:min(340px,90%);text-align:center}
+#ov img{width:60px;border-radius:12px}#ov input{width:100%;padding:10px;margin:10px 0;border:1px solid var(--bd);border-radius:8px;font:inherit;background:var(--bg);color:var(--tx)}
+#np{position:fixed;top:0;right:0;height:100%;width:min(500px,100%);background:var(--card);border-left:1px solid var(--bd);transform:translateX(100%);transition:.25s;z-index:15;display:flex;flex-direction:column}
+#np.open{transform:none}#np .h{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--bd);align-items:center}
+#np .h button{border:1px solid var(--bd);background:var(--bg);border-radius:8px;padding:6px 10px}#np .h button.on{background:var(--pri);color:#fff}
+#np .h input{flex:1;min-width:0;padding:6px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+#nb{overflow:auto;padding:12px 14px;font-size:.9rem;line-height:1.45}
+#nb h4{margin:14px 0 6px;color:var(--pri);border-bottom:1px solid var(--bd)}#nb .it{padding:5px 0;border-bottom:1px dashed var(--bd)}#nb ol{margin:4px 0 0;padding-left:20px}
+</style>
+</head>
+<body>
+<header><img src="zijunlogo.png" alt=""><h1>Kad Ingatan Esei PAM S2</h1><button class="nb" id="nbtn">📝 Nota</button></header>
+<div class="wrap">
+<main><div class="modes" id="modes"></div>
+<div class="card"><div class="meta"><span id="mi"></span><span class="sc">Skor: <b id="sc">0</b></span></div>
+<div class="q" id="q"></div><div id="opts"></div><button class="next" id="nx" hidden>Seterusnya ▶</button></div></main>
+<aside class="side"><h3>🏆 Kedudukan</h3><ol id="lb"><li>Memuatkan…</li></ol></aside>
+</div>
+<div id="np"><div class="h"><button id="t1" class="on">1 lawan 1</button><button id="t2">Kumpulan</button><input id="sr" placeholder="Cari…"><button id="nc">✕</button></div><div id="nb"></div></div>
+<div id="ov"><div><img src="zijunlogo.png" alt=""><h3>Masukkan nama anda</h3><input id="nm" maxlength="20" placeholder="Nama"><button class="nb" id="go">Mula</button></div></div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import{getFirestore,doc,getDoc,setDoc,collection,query,orderBy,limit,onSnapshot}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+const db=getFirestore(initializeApp({apiKey:"AIzaSyBhc2JVAoxfk3wEsLee-Gr4I1StgqsPkBU",authDomain:"zijunblog.firebaseapp.com",projectId:"zijunblog",storageBucket:"zijunblog.firebasestorage.app",messagingSenderId:"689359220073",appId:"1:689359220073:web:be9d4a467f438b6e8de1f8"}));
+const COL="stpm_pam_s2_esei";
+const RAW=`
+#Agama dan Kepercayaan
+Kepentingan Agama dan Kepercayaan::Membentuk sahsiah diri|Membentuk masyarakat yang bermoral|Menjamin keamanan dan keselamatan negara
+Ancaman ke atas Pemantapan Agama dan Kepercayaan::Pengaruh negatif media massa atau media sosial|Kurang didikan agama atau moral|Tekanan hidup
+Peranan Pelbagai Pihak dalam Memperkasakan Agama dan Kepercayaan::Ibu bapa|Rakan sebaya|Pihak sekolah
+Cabaran dalam Toleransi Beragama::Sikap negatif|Pengaruh media sosial|Jurang generasi
+Usaha Memupuk Toleransi Beragama::Melengkapkan diri dengan ilmu agama yang dianuti|Bersikap terbuka dan positif terhadap agama lain|Meningkatkan perpaduan rakyat
+Kebaikan Toleransi Beragama::Melahirkan masyarakat yang bermoral dan beretika|Mengukuhkan perpaduan rakyat dan integrasi nasional|Memelihara keamanan dan keselamatan negara
+Ancaman Siber terhadap Pembangunan Ilmu Agama::Penyebaran fitnah atau maklumat palsu secara talian|Menjejaskan interaksi sosial|Ketagihan
+Usaha Memantapkan Ilmu Agama melalui Teknologi Digital::Meningkatkan literasi digital dalam kalangan pengikut agama|Menggalakkan kerjasama antara institusi agama dengan kerajaan dalam bidang digital|Meningkatkan kesedaran tentang keburukan ancaman siber
+Kebaikan Literasi Digital dalam Pembangunan Ilmu Agama::Mudah mendapat maklumat tentang agama|Memudahkan komunikasi dalam bidang agama|Menjana pendapatan untuk institusi agama
+#Ekonomi
+Teras Pembangunan K-Ekonomi::Membangunkan modal insan|Memantapkan sistem kewangan|Pengurusan yang cekap
+Ancaman ke atas Kemajuan K-Ekonomi::Sikap negatif masyarakat|Ketidakstabilan politik|Masalah perpaduan rakyat
+Pengurusan ICT dalam Memperkasakan K-Ekonomi::Peningkatan akses kepada maklumat dan pengetahuan|Mempercepatkan inovasi dan penyelidikan|Peningkatan kecekapan kerajaan dan tadbir urus
+Punca Bekalan Makanan Berkurang::Pembaziran makanan|Perubahan iklim dan bencana alam|Sikap negatif peniaga
+Kesan Negatif Bekalan Makanan Berkurang::Harga makanan meningkat|Kesihatan rakyat terjejas|Tekanan hidup meningkat
+Strategi Menjamin Bekalan Makanan Mencukupi::Meningkatkan kualiti hasil pertanian|Menarik pelabur asing|Mengurangkan kebergantungan produk import
+Potensi Ekonomi Biru Malaysia::Kedudukan geografi|Sumber bahan mentah|Sumber pelancongan dan rekreasi
+Ancaman Ekonomi Biru Malaysia::Ancaman lanun|Cuaca buruk|Pembuangan sisa plastik
+Usaha Mengukuhkan Ekonomi Biru Malaysia::Menggalakkan pelaburan ekonomi biru|Meningkatkan kemahiran teknologi maritim|Meningkatkan kerjasama serantau
+#Politik
+Faktor Penentu Kestabilan Politik Negara::Faktor kepimpinan|Faktor ekonomi|Faktor keselamatan dan pertahanan negara
+Cabaran Politik Negara::Penyalahgunaan media sosial|Kurang didikan agama atau moral|Kurang kepercayaan daripada rakyat
+Strategi Meningkatkan Kestabilan Politik Negara::Menyediakan pelbagai kemudahan|Meningkatkan pendapatan penjawat awam|Melaksanakan kerjasama baik antara pihak kerajaan dan swasta
+Kepentingan Wanita dalam Politik::Mengimbangi ketidaksamaan penglibatan wanita dalam pentadbiran negara|Memperjuangkan hak wanita|Meningkatkan perlindungan ke atas wanita
+Halangan Wanita dalam Bidang Politik::Kurang minat dalam politik|Kurang sokongan keluarga|Diskriminasi wanita
+Peranan Pelbagai Pihak Menyokong Wanita dalam Politik::Keluarga|Rakan sebaya|Kerajaan
+Masalah dalam Politik::Kepimpinan yang lemah|Rasuah dalam politik|Fahaman politik yang berbeza
+Kepentingan Politik dalam Pembangunan Sosioekonomi Negara::Perpaduan rakyat dipelihara|Kualiti pendidikan ditingkatkan|Pendapatan negara bertambah
+Strategi Politik Kerajaan dalam Pembangunan Sosioekonomi::Menyediakan pelbagai kemudahan|Memberi pelbagai bantuan|Meningkatkan kualiti pendidikan negara
+#Prasarana
+Kepentingan Prasarana dalam Pembangunan Negara::Meningkatkan kualiti hidup rakyat|Membuka peluang pekerjaan|Menjamin keselamatan dan kesejahteraan rakyat
+Cabaran dalam Penyediaan Prasarana::Kos yang tinggi|Mengambil masa yang panjang|Faktor keselamatan
+Langkah Meningkatkan Kualiti Prasarana::Membina prasarana yang lebih mesra rakyat|Menubuhkan pasukan agensi khas|Mewujudkan dasar atau pelan khas
+Faktor Penyediaan Prasarana Kesihatan Komuniti::Masalah kesihatan|Kekurangan prasarana moden|Pertambahan penduduk
+Kesan Ketiadaan Prasarana Kesihatan Komuniti::Kesihatan penduduk setempat terjejas|Kos rawatan semakin meningkat|Proses pembelajaran terjejas
+Peranan Pihak Tertentu dalam Pembangunan Prasarana Kesihatan Komuniti::Pihak kerajaan|Penduduk|Pelancong
+Kesan Kekurangan Prasarana Pelancongan::Jurang daya tarikan pelancongan|Keselamatan terjejas|Pendapatan negara terjejas
+Peranan Pelbagai Pihak dalam Pembangunan Prasarana Pelancongan::Badan kerajaan|Masyarakat setempat|Pihak berkuasa polis
+Langkah Menaiktarafkan Prasarana Pelancongan::Meningkatkan akses keselamatan|Menambah baik sistem pengangkutan dan lalu lintas|Menambah baik pusat kesihatan komuniti
+#Sosial dan Budaya
+Cabaran dalam Amalan Budaya Tradisi Pelbagai Kaum::Pengaruh negatif media sosial|Pengaruh negatif budaya luar|Faktor keluarga
+Faktor Tarikan Kepelbagaian Sosiobudaya di Malaysia::Kepelbagaian jenis makanan|Kecantikan pelbagai fesyen pakaian|Kepelbagaian jenis permainan tradisional
+Peranan Pelbagai Pihak dalam Mengekalkan Warisan Budaya::Keluarga|Kerajaan|Anggota masyarakat
+Punca Keganasan terhadap Remaja::Kurang didikan agama atau moral|Tekanan emosi yang tinggi|Penyalahgunaan dadah
+Kesan Negatif Keganasan terhadap Remaja::Kurang keyakinan diri|Kesihatan terjejas|Suka menyendiri dan kurang bersosial
+Langkah Mengatasi Keganasan terhadap Remaja::Memperkasakan penguatkuasaan undang-undang|Memantapkan didikan agama atau moral|Mendapatkan perkhidmatan bimbingan dan kaunseling
+Punca Amalan Membaca Semakin Merosot::Tidak berminat untuk membaca|Kurang galakan keluarga|Pengaruh rakan sebaya
+Kesan Buruk Amalan Kurang Membaca::Kurang daya ingatan dan berfokus|Industri bahan bercetak rugi|Kurang potensi dan persaingan
+Kebaikan Budaya Membaca::Menambah ilmu pengetahuan|Mengurangkan tekanan|Meningkatkan daya imaginasi dan kreativiti
+#Ekologi
+Punca Peningkatan Sisa Elektronik (E-Waste) di Malaysia::Kurangnya kesedaran pengguna|Kekurangan sistem pengumpulan dan kemudahan pelupusan|Perkembangan industri elektronik
+Kesan E-Waste terhadap Alam Sekitar dan Kesihatan Manusia::Pencemaran alam sekitar|Berisiko menghidap penyakit kronik|Masalah sistem pernafasan dan kulit
+Cabaran Pengurusan E-Waste di Malaysia::Kekurangan infrastruktur dan kemudahan kitar semula|Kos pengurusan sisa elektronik yang tinggi|Penguatkuasaan undang-undang yang lemah
+Inisiatif Kerajaan Menangani E-Waste::Mengadakan kempen kesedaran tentang pengurusan sisa elektronik|Meningkatkan pendidikan tentang sisa elektronik|Memperkasa penguatkuasaan undang-undang tentang pengurusan sisa elektronik
+Faktor Berlakunya Banjir Kilat::Pembangunan pesat tanpa perancangan alam sekitar|Fenomena hujan lebat luar biasa|Kelemahan sistem kawalan banjir
+Kesan Banjir Kilat::Mengganggu aktiviti ekonomi dan perniagaan|Penyebaran penyakit berjangkit|Kesan psikologi dan emosi
+Cabaran Mengatasi Banjir Kilat::Kekurangan kesedaran masyarakat|Perubahan iklim dan hujan luar biasa|Kekurangan data dan teknologi pemantauan masa nyata
+Usaha Mengatasi Banjir Kilat di Malaysia::Menguatkuasakan undang-undang kawalan pembangunan|Meningkatkan kesedaran tentang pengurusan sisa dan saliran|Menggunakan teknologi pintar untuk pemantauan dan kawalan saliran
+Kepentingan Tanah Bencah::Kawalan banjir semula jadi|Sebagai sumber air|Sumber pendapatan penduduk setempat
+Cabaran Mengekalkan Tanah Bencah di Malaysia::Pembuangan sisa industri secara haram|Kesan perubahan iklim|Penguatkuasaan undang-undang yang lemah
+Langkah Mengekalkan dan Memelihara Tanah Bencah::Memperkasakan penguatkuasaan undang-undang alam sekitar|Meningkatkan kesedaran tentang kepentingan tanah bencah|Mewartakan tanah bencah sebagai kawasan perlindungan
+#Sains dan Teknologi
+Mengapa E-Games Mendapat Sambutan Pengguna Media Sosial::Pengaruh rakan sebaya dan komuniti permainan dalam talian|Strategi pemasaran digital oleh pembangun permainan|Budaya takut tertinggal sesuatu yang menarik
+Kepentingan E-Games kepada Golongan Remaja::Menyediakan peluang kerjaya baharu|Meningkatkan kemahiran teknologi dan literasi digital|Membantu mengurangkan emosi dan tekanan
+Kesan Negatif E-Games terhadap Pembentukan Malaysia Maju::Menjejaskan kesihatan|Peningkatan kes buli siber|Kemerosotan produktiviti
+Cabaran E-Games::Peningkatan masalah ketagihan|Isu keselamatan siber dan penipuan dalam talian|Masalah perpaduan dan kandungan tidak sesuai
+Cadangan Penyelesaian Isu Cabaran E-Games::Menangani ketagihan permainan elektronik|Meningkatkan kesedaran tentang keselamatan siber|Menyediakan pendidikan dan latihan profesional
+Kepentingan R&D ke Arah Pembentukan Malaysia Maju::Meningkatkan daya saing negara|Memperkukuh keselamatan negara|Mewujudkan peluang pekerjaan berkemahiran tinggi
+Cabaran Memajukan R&D di Malaysia::Peruntukan kewangan yang terhad|Kemudahan dan infrastruktur penyelidikan yang terhad|Kurangnya kerjasama universiti dan industri
+Strategi Memajukan R&D di Malaysia::Meningkatkan peruntukan kewangan bagi R&D|Menggalakkan kerjasama universiti dan industri|Memperkasa pendidikan STEM
+Faktor Pengaplikasian Pertanian Pintar di Malaysia::Kemajuan teknologi digital dan automasi|Kekurangan tenaga buruh dalam sektor pertanian|Sokongan dasar dan bantuan kerajaan
+Cabaran Pelaksanaan Pertanian Pintar di Malaysia::Kos permulaan yang tinggi|Tahap literasi teknologi yang rendah|Cabaran dalam pengumpulan dan penggunaan data
+Langkah Menggalakkan Pertanian Pintar di Malaysia::Meningkatkan latihan dan kemahiran teknologi petani|Meningkatkan infrastruktur digital di luar bandar|Menyediakan dasar yang menyeluruh dan konsisten
+#Integrasi dan Perpaduan
+Kepentingan Integrasi dan Perpaduan dalam Membina Malaysia Maju::Menjamin keselamatan dan keharmonian|Mewujudkan kestabilan politik|Meningkatkan kemasukan pelaburan asing
+Integrasi dan Perpaduan Kaum dalam Era Digital::Media sosial sebagai alat penyatuan rakyat|Kempen digital untuk memupuk integrasi dan perpaduan|Platform e-dagang mempererat hubungan ekonomi antara kaum
+Kesan Tidak Mengamalkan Integrasi dan Perpaduan::Menggugat keselamatan rakyat|Menjejaskan imej negara|Mengurangkan kemasukan pelaburan asing
+Langkah Kerajaan Mengukuhkan Integrasi dan Perpaduan::Memperkasakan pendidikan|Memperkasakan penguatkuasaan undang-undang tentang perpaduan|Melaksanakan aktiviti kemasyarakatan
+Manfaat Integrasi dan Perpaduan Nasional antara Wilayah::Meningkatkan perkongsian ilmu|Mempelbagaikan kegiatan ekonomi dan meningkatkan pendapatan negara|Menguatkan pertahanan dan keselamatan negara
+Cabaran Integrasi dan Perpaduan Nasional antara Wilayah::Jurang ekonomi antara wilayah|Kurangnya interaksi rakyat antara wilayah|Pengaruh negatif media sosial
+#Keselamatan
+Kelebihan Amalan Keselamatan Makanan::Melindungi kesihatan pengguna|Menjimatkan kos perubatan|Meningkatkan kualiti hidup pengguna
+Cabaran Melaksanakan Keselamatan Makanan::Sikap pengusaha makanan yang tidak bertanggungjawab|Kurangnya kesedaran dalam kalangan pengguna dan peniaga|Penguatkuasaan undang-undang yang lemah
+Langkah Kerajaan Menggalakkan Keselamatan Makanan::Memperkasakan penguatkuasaan undang-undang tentang keselamatan makanan|Meningkatkan kempen kesedaran makanan|Menggalakkan latihan keselamatan makanan
+Punca Kemalangan di Tempat Kerja::Kekurangan latihan dan pengetahuan keselamatan|Persekitaran tempat kerja tidak selamat|Kegagalan sistem komunikasi dan arahan
+Cabaran Keselamatan di Tempat Kerja::Kesedaran keselamatan pekerjaan yang rendah|Penguatkuasaan undang-undang yang longgar|Kadar kemalangan industri yang tinggi
+Usaha Meningkatkan Keselamatan di Tempat Kerja::Memberikan latihan keselamatan secara berkala|Menguatkuasakan penggunaan alat pelindung diri (PPE)|Meningkatkan kesedaran tentang keselamatan pekerjaan
+Bentuk Ancaman yang Dihadapi Kanak-Kanak::Penderaan fizikal dan emosi|Ancaman digital dan sumber dalam talian|Tekanan akademik dan masalah kesihatan mental
+Faktor yang Mengancam Keselamatan Kanak-Kanak::Kelemahan penguatkuasaan undang-undang|Kurangnya kesedaran dan pendidikan keselamatan|Pengaruh media sosial tanpa kawalan
+Kesan Ancaman Keselamatan terhadap Kanak-Kanak::Kesan fizikal|Kesan emosi dan psikologi|Kesan terhadap akademik
+Cabaran terhadap Keselamatan Kanak-Kanak::Pengabaian oleh ibu bapa atau penjaga|Akses kepada internet tanpa pemantauan|Kelemahan sistem perlindungan kanak-kanak
+Usaha Melindungi Keselamatan Kanak-Kanak::Memperkasa penguatkuasaan undang-undang tentang keselamatan kanak-kanak|Meningkatkan kesedaran dan pendidikan keselamatan|Meningkatkan keselamatan di rumah dan sekolah`;
+const C=[];let cc;
+RAW.trim().split("\n").forEach(l=>{if(l[0]=="#"){cc={n:l.slice(1),t:[]};C.push(cc)}else{const[a,b]=l.split("::");cc.t.push({t:a,p:b.split("|"),c:C.length-1})}});
+const K=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,"").trim(),$=id=>document.getElementById(id);
+const own={};C.forEach(c=>c.t.forEach(t=>t.p.forEach(p=>(own[K(p)]??=[]).push(t))));
+// audio + haptics
+let AC;const tone=(f,d,t="sine",at=0)=>{try{AC??=new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=.12;g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+at+d);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+at);o.stop(AC.currentTime+at+d)}catch(e){}};
+const vib=p=>navigator.vibrate&&navigator.vibrate(p);
+const sClick=()=>{tone(520,.06);vib(10)},sOk=()=>{tone(660,.12);tone(880,.18,"sine",.12);vib([30,30,60])},sNo=()=>{tone(180,.3,"sawtooth");vib([90,40,90])};
+// state
+let mode=-1,pos={},rnd={},score=0,name=localStorage.getItem("pamesei_name")||"",locked=false,cur,opts=[];
+const scope=m=>m<0?C.flatMap(c=>c.t):C[m].t;
+const pairs=m=>scope(m).flatMap(t=>t.p.map(p=>({t,p})));
+$("modes").innerHTML=["Semua",...C.map((c,i)=>(i+1)+". "+c.n)].map((s,i)=>`<button data-m="${i-1}">${s}</button>`).join("");
+$("modes").onclick=e=>{const b=e.target.closest("button");if(!b)return;sClick();mode=+b.dataset.m;show()};
+function show(){
+  document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on",+b.dataset.m===mode));
+  const P=pairs(mode),n=P.length,i=(pos[mode]||0)%n;cur=P[i];locked=false;
+  const r=rnd[mode]||0,own0=new Set(cur.t.p.map(K)),seen=new Set(),pool=[];
+  P.forEach(x=>{const k=K(x.p);if(!own0.has(k)&&!seen.has(k)){seen.add(k);pool.push(x.p)}});
+  const L=pool.length,st=Math.max(1,Math.floor(L/3)),s0=(i*5+r*13)%L,pick=new Set(),ds=[];
+  for(let k=0;k<3;k++){let j=(s0+k*st)%L;while(pick.has(j))j=(j+1)%L;pick.add(j);ds.push(pool[j])}
+  opts=[cur.p,...ds].map(x=>({x,ok:x===cur.p}));
+  for(let a=3;a>0;a--){const b=Math.floor(Math.random()*(a+1));[opts[a],opts[b]]=[opts[b],opts[a]]}
+  $("mi").textContent=(mode<0?"Semua topik":C[mode].n)+" · Soalan "+(i+1)+"/"+n+" · Pusingan "+(r+1);
+  $("q").innerHTML=`${cur.t.t}<small>${C[cur.t.c].n} — pilih point yang betul</small>`;
+  $("opts").innerHTML=opts.map((o,j)=>`<button class="opt" data-j="${j}">${j+1}. ${o.x}<i hidden></i></button>`).join("");
+  $("nx").hidden=true;
+}
+$("opts").onclick=e=>{const b=e.target.closest(".opt");if(b&&!locked)answer(+b.dataset.j)};
+function answer(j){
+  locked=true;const ok=opts[j].ok;ok?sOk():sNo();score+=ok?2:-1;$("sc").textContent=score;save();
+  [...$("opts").children].forEach((b,k)=>{
+    b.disabled=true;b.classList.add(opts[k].ok?"ok":"no");if(k===j)b.classList.add("pick");
+    const ow=own[K(opts[k].x)],lab=ow.slice(0,3).map(t=>t.t).join(" • ")+(ow.length>3?" …":"");
+    b.insertAdjacentHTML("afterbegin",'<span class="dot"></span>');const i=b.querySelector("i");i.hidden=false;i.textContent="➜ Topik: "+lab;
+  });
+  $("nx").hidden=false;$("nx").focus();
+}
+$("nx").onclick=()=>{sClick();const n=pairs(mode).length;pos[mode]=(pos[mode]||0)+1;if(pos[mode]%n===0)rnd[mode]=(rnd[mode]||0)+1;show()};
+addEventListener("keydown",e=>{if($("ov").style.display!=="none")return;if(!locked&&/^[1-4]$/.test(e.key))answer(+e.key-1);else if(locked&&(e.key==="Enter"||e.key===" ")){e.preventDefault();$("nx").click()}});
+// notes
+let tab=1;
+function notes(){
+  const q=K($("sr").value);let h="";
+  if(tab==1){C.forEach(c=>{const it=c.t.filter(t=>!q||K(t.t+t.p.join(" ")).includes(q));if(!it.length)return;h+=`<h4>${c.n}</h4>`+it.map(t=>`<div class="it"><b>${t.t}</b> | ${t.p.join("; ")}</div>`).join("")})}
+  else{Object.values(own).filter(a=>a.length>1).sort((a,b)=>b.length-a.length).forEach(a=>{const p=a[0].p.find(x=>K(x)===K(a.find(()=>1).p.find(y=>own[K(y)]===a)||""))||"";const pt=a[0].p.find(x=>own[K(x)]===a);if(q&&!K(pt+a.map(t=>t.t).join(" ")).includes(q))return;h+=`<h4>${pt}</h4><ol>${a.map(t=>`<li>${t.t} <small>(${C[t.c].n})</small></li>`).join("")}</ol>`})}
+  $("nb").innerHTML=h||"Tiada hasil.";
+}
+$("nbtn").onclick=()=>{sClick();$("np").classList.add("open");notes()};
+$("nc").onclick=()=>{sClick();$("np").classList.remove("open")};
+$("t1").onclick=()=>{sClick();tab=1;$("t1").classList.add("on");$("t2").classList.remove("on");notes()};
+$("t2").onclick=()=>{sClick();tab=2;$("t2").classList.add("on");$("t1").classList.remove("on");notes()};
+$("sr").oninput=notes;
+// firebase
+const id=()=>name.toLowerCase().replace(/[^a-z0-9]/g,"_")||"anon";
+function save(){if(!name)return;setDoc(doc(db,COL,id()),{name,score,t:Date.now()},{merge:true}).catch(()=>{})}
+try{onSnapshot(query(collection(db,COL),orderBy("score","desc"),limit(20)),s=>{
+  const d=s.docs.map(x=>x.data());$("lb").innerHTML=d.map(x=>{const li=document.createElement("li");if(x.name===name)li.className="me";li.textContent=x.name;const sp=document.createElement("span");sp.textContent=x.score;li.append(sp);return li.outerHTML}).join("")||"<li>Belum ada pemain</li>";
+  const r=d.findIndex(x=>x.name===name);if(r>=0)document.querySelector(".side h3").textContent="🏆 Kedudukan (anda: #"+(r+1)+")"},()=>{$("lb").innerHTML="<li>Tidak dapat memuatkan</li>"})}catch(e){}
+async function start(){
+  const v=$("nm").value.trim();if(!v){$("nm").focus();return}
+  name=v;localStorage.setItem("pamesei_name",name);sClick();
+  try{const s=await getDoc(doc(db,COL,id()));if(s.exists())score=s.data().score||0}catch(e){}
+  $("sc").textContent=score;$("ov").style.display="none";save();show();
+}
+$("go").onclick=start;$("nm").onkeydown=e=>{if(e.key==="Enter")start()};$("nm").value=name;
+show();
+</script>
+</body>
+</html>
