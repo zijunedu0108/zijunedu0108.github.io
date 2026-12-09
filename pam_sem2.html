@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kad Ingatan Dasar | STPM PAM S2</title>
+<link rel="icon" href="zijunlogo.png">
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--tx:#f1f5f9;--mu:#94a3b8;--ac:#38bdf8;--ok:#22c55e;--no:#ef4444}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header img{width:38px;height:38px;border-radius:8px}
+header h1{font-size:1.05rem;margin:0;flex:1}
+.btn{background:var(--ac);color:#0b1220;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:.95rem}
+.btn.g{background:transparent;color:var(--tx);border:1px solid var(--line)}
+main{display:flex;gap:18px;max-width:1100px;margin:18px auto;padding:0 14px;align-items:flex-start}
+#game{flex:1;min-width:0}
+#rank{width:260px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;position:sticky;top:76px}
+#rank h3{margin:0 0 8px;font-size:1rem}
+#rank ol{margin:0;padding:0;list-style:none;font-size:.9rem}
+#rank li{display:flex;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)}
+#rank li b{width:24px;color:var(--ac)}
+#rank li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rank li.me{background:#0c4a6e55;border-radius:6px}
+.stats{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:.85rem;color:var(--mu)}
+.stat b{display:block;font-size:1.25rem;color:var(--tx)}
+.q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
+.q small{color:var(--mu);text-transform:uppercase;letter-spacing:.08em}
+.q h2{margin:6px 0 0;font-size:1.5rem}
+.opt{display:block;width:100%;text-align:left;background:var(--card);color:var(--tx);border:2px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:10px;font-size:1rem;cursor:pointer;transition:.15s}
+.opt:hover:not(:disabled){border-color:var(--ac)}
+.opt:disabled{cursor:default}
+.opt .d{display:none;margin-top:6px;font-size:.82rem;opacity:.9;font-weight:600}
+.done .opt .d{display:block}
+.opt.ok{background:#14532d;border-color:var(--ok);box-shadow:0 0 14px var(--ok)}
+.opt.no{background:#7f1d1d;border-color:var(--no);box-shadow:0 0 14px var(--no)}
+#next{display:none;width:100%;padding:13px}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#panel{position:fixed;top:0;right:-100%;width:min(520px,100%);height:100%;background:var(--card);border-left:1px solid var(--line);z-index:20;transition:right .25s;overflow-y:auto;padding:16px}
+#panel.open{right:0}
+#panel h2{margin:0}
+#panel h3{color:var(--ac);margin:20px 0 8px}
+#panel h4{margin:14px 0 4px}
+#panel table{width:100%;border-collapse:collapse;font-size:.9rem}
+#panel td{border-bottom:1px solid var(--line);padding:7px 4px;vertical-align:top}
+#panel td:first-child{font-weight:700;width:40%}
+#panel ol{margin:4px 0;padding-left:22px;font-size:.92rem}
+#modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:30;padding:14px}
+#modal div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:380px;width:100%;text-align:center}
+#modal img{width:64px;border-radius:12px}
+#modal input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-size:1rem;margin:12px 0}
+@media(max-width:820px){main{flex-direction:column-reverse}#rank{width:100%;position:static}}
+</style>
+</head>
+<body>
+<header>
+  <img src="zijunlogo.png" alt="logo">
+  <h1>Kad Ingatan Dasar · STPM PAM S2</h1>
+  <button class="btn g" id="snd">🔊</button>
+  <button class="btn" id="noteBtn">📒 Nota</button>
+</header>
+
+<main>
+  <section id="game">
+    <div class="stats">
+      <div class="stat">Pemain<b id="who">-</b></div>
+      <div class="stat">Skor<b id="score">0</b></div>
+      <div class="stat">Betul<b id="ok">0</b></div>
+      <div class="stat">Salah<b id="bad">0</b></div>
+    </div>
+    <div class="q"><small>Apakah tujuan bagi…</small><h2 id="qt"></h2></div>
+    <div id="opts"></div>
+    <button class="btn" id="next">Soalan Seterusnya ➜</button>
+  </section>
+  <aside id="rank"><h3>🏆 Kedudukan</h3><ol id="rl"><li>Memuatkan…</li></ol><p id="myrank" style="color:var(--mu);font-size:.85rem"></p></aside>
+</main>
+
+<div id="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2>📒 Nota Dasar</h2><button class="btn g" id="closeNote">✕</button></div>
+  <h3>A. Nota 1 lawan 1</h3><div id="n1"></div>
+  <h3>B. Nota Mengikut Kumpulan (point sama)</h3><div id="n2"></div>
+</div>
+
+<div id="modal"><div>
+  <img src="zijunlogo.png" alt="">
+  <h2>Selamat Datang!</h2>
+  <p style="color:var(--mu)">Masukkan nama anda untuk mula. Betul +2, salah −1.</p>
+  <input id="nm" maxlength="20" placeholder="Nama anda">
+  <button class="btn" id="go" style="width:100%">Mula</button>
+</div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey:"AIzaSyBhc2JVAoxfk3wEsLee-Gr4I1StgqsPkBU",authDomain:"zijunblog.firebaseapp.com",projectId:"zijunblog",
+  storageBucket:"zijunblog.firebasestorage.app",messagingSenderId:"689359220073",appId:"1:689359220073:web:be9d4a467f438b6e8de1f8"});
+const db = getFirestore(app), COL = "stpm_pam_s2";
+
+/* ===== DATA ===== */
+const D = [
+["Dasar Ekonomi MADANI",["Meningkatkan kemampuan ekonomi dan kesejahteraan rakyat","Membangunkan ekonomi yang inklusif dan berterusan"]],
+["Rancangan Malaysia Kedua Belas (RMKE-12)",["Memperkukuhkan ekonomi digital","Meningkatkan taraf hidup rakyat"]],
+["Rumusan Belanjawan 2021-2025",["Merangsangkan ekonomi secara inklusif dan mampan","Menyokong kesihatan awam, pendidikan, dan pembangunan wilayah"]],
+["Pelan Hala Tuju Peralihan Tenaga Negara",["Meningkatkan daya saing ekonomi tenaga dengan membuka peluang pelaburan dalam teknologi hijau","Memperkukuh dasar dan insentif bagi mempercepatkan peralihan negara"]],
+["Pakej Rangsangan Ekonomi Prihatin Rakyat (PRIHATIN)",["Membantu rakyat dan perniagaan menghadapi kesan pandemik COVID-19 yang melumpuhkan ekonomi dan kehidupan harian"]],
+["Pelan Jana Semula Ekonomi Negara (PENJANA)",["Menggalakkan pelaburan, pendigitalan, dan pekerjaan","Membantu rakyat yang terjejas"]],
+["MyDigitalID dan Pelaksanaan 5G",["Memacu transformasi digital untuk memperkukuh ekonomi","Meningkatkan daya saing ekonomi Malaysia dalam ekonomi global"]],
+["Dasar Pembangunan Luar Bandar (DPLB)",["Mengurangkan jurang pembangunan antara bandar dan luar bandar","Meningkatkan taraf hidup penduduk luar bandar melalui peluang ekonomi, pendidikan, kesihatan, infrastruktur"]],
+["Dasar Transformasi Industri 4.0",["Meningkatkan daya saing negara di peringkat global","Mewujudkan tenaga mahir dan celik digital"]],
+["Dasar Agromakanan Negara",["Mengurangkan kebergantungan kepada import makanan yang bernilai tinggi","Meningkatkan kelestarian alam sekitar melalui amalan pertanian mampan"]],
+["Dasar Pendidikan Kebangsaan",["Menyatupadukan rakyat pelbagai kaum melalui sistem pendidikan yang seragam","Mengukuhkan identiti kebangsaan melalui penggunaan bahasa Melayu sebagai bahasa penghantar utama"]],
+["Dasar Keselamatan Negara",["Memastikan keselamatan menyeluruh bagi rakyat dan negara","Memperkukuh kerjasama antara agensi dalam menangani isu keselamatan"]],
+["Pelan Anti Rasuah Nasional",["Menghapuskan rasuah di semua peringkat melalui pendekatan sistematik","Memperkukuh integriti dan tata kelola dalam sektor awam dan swasta"]],
+["Dasar Teknologi Hijau Negara",["Meningkatkan kecekapan tenaga dan penggunaan sumber yang mampan","Menggalakkan inovasi hijau dalam teknologi, perniagaan, industri"]],
+["Sektor Utama Teknologi Hijau Negara",["Memulihara dan meminimumkan kesan kepada alam sekitar","Meningkatkan kualiti hidup untuk semua"]],
+["Dasar Kebudayaan Kebangsaan dan Dasar Kebudayaan Negara",["Membentuk identiti kebangsaan yang berteraskan budaya Malaysia","Memupuk perpaduan kaum melalui budaya"]],
+["Dasar Sosial Negara",["Menyediakan keseimbangan antara pembangunan ekonomi dan sosial","Membangun dan memperkasakan insan sepanjang hayat"]],
+["Dasar Sains, Teknologi dan Inovasi Negara (DSTIN)",["Meningkatkan infrastruktur teknologi termasuklah teknologi digital dan perundangan yang menyokong pembangunan STI","Menjadikan negara sebagai peneraju teknologi tinggi menjelang 2030"]],
+["Dasar Wanita Negara @ Pelan Tindakan Pembangunan Wanita",["Memartabatkan peranan wanita dalam ekonomi, kepimpinan, keselamatan, kesejahteraan, memastikan peluang yang adil dan saksama bagi wanita"]]
+];
+const G = [
+["Meningkatkan taraf hidup & kesejahteraan rakyat",["Dasar Ekonomi MADANI","Rancangan Malaysia Kedua Belas (RMKE-12)","Dasar Pembangunan Luar Bandar (DPLB)","Sektor Utama Teknologi Hijau Negara (kualiti hidup)"]],
+["Ekonomi inklusif & mampan",["Dasar Ekonomi MADANI","Rumusan Belanjawan 2021-2025","Dasar Agromakanan Negara (pertanian mampan)","Dasar Teknologi Hijau Negara (sumber mampan)"]],
+["Ekonomi digital & transformasi digital",["Rancangan Malaysia Kedua Belas (RMKE-12)","Pelan Jana Semula Ekonomi Negara (PENJANA)","MyDigitalID dan Pelaksanaan 5G","Dasar Transformasi Industri 4.0 (celik digital)","Dasar Sains, Teknologi dan Inovasi Negara (DSTIN)"]],
+["Meningkatkan daya saing",["Pelan Hala Tuju Peralihan Tenaga Negara","MyDigitalID dan Pelaksanaan 5G","Dasar Transformasi Industri 4.0"]],
+["Menggalakkan pelaburan & pekerjaan",["Pelan Hala Tuju Peralihan Tenaga Negara","Pelan Jana Semula Ekonomi Negara (PENJANA)"]],
+["Membantu rakyat yang terjejas (krisis COVID-19)",["Pakej Rangsangan Ekonomi Prihatin Rakyat (PRIHATIN)","Pelan Jana Semula Ekonomi Negara (PENJANA)"]],
+["Teknologi hijau & alam sekitar",["Pelan Hala Tuju Peralihan Tenaga Negara","Dasar Teknologi Hijau Negara","Sektor Utama Teknologi Hijau Negara","Dasar Agromakanan Negara"]],
+["Perpaduan kaum & identiti kebangsaan",["Dasar Pendidikan Kebangsaan","Dasar Kebudayaan Kebangsaan dan Dasar Kebudayaan Negara"]],
+["Keselamatan, integriti & tadbir urus",["Dasar Keselamatan Negara","Pelan Anti Rasuah Nasional"]],
+["Pembangunan insan & kesejahteraan sosial",["Dasar Sosial Negara","Dasar Wanita Negara @ Pelan Tindakan Pembangunan Wanita","Rumusan Belanjawan 2021-2025 (kesihatan & pendidikan)"]]
+];
+
+/* ===== NOTA ===== */
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+document.getElementById("n1").innerHTML="<table>"+D.flatMap(([d,ts])=>ts.map((t,i)=>`<tr><td>${i?"":esc(d)}</td><td>${esc(t)}</td></tr>`)).join("")+"</table>";
+document.getElementById("n2").innerHTML=G.map(([t,l])=>`<h4>${esc(t)}</h4><ol>${l.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`).join("");
+const panel=document.getElementById("panel");
+noteBtn.onclick=()=>panel.classList.add("open");
+closeNote.onclick=()=>panel.classList.remove("open");
+
+/* ===== EFEK ===== */
+let soundOn=true, ac;
+snd.onclick=()=>{soundOn=!soundOn;snd.textContent=soundOn?"🔊":"🔇"};
+function tone(f,t,d,when=0){const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;o.connect(g);g.connect(ac.destination);
+  const s=ac.currentTime+when;g.gain.setValueAtTime(.2,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d)}
+function fx(good){
+  if(navigator.vibrate) navigator.vibrate(good?[40]:[120,60,120]);
+  if(!soundOn) return;
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  if(good){tone(660,"sine",.15);tone(880,"sine",.25,.12)}else{tone(220,"sawtooth",.2);tone(150,"sawtooth",.3,.15)}
+}
+
+/* ===== PERMAINAN ===== */
+let name="",score=0,okN=0,badN=0,cur=null,locked=false;
+const $=id=>document.getElementById(id);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pool=D.flatMap(([d,ts])=>ts.map(t=>({d,t})));
+
+function newQ(){
+  locked=false;$("next").style.display="none";$("game").classList.remove("done");
+  const di=Math.random()*D.length|0, [d,ts]=D[di];
+  const correct={d,t:ts[Math.random()*ts.length|0]};
+  const others=shuffle(pool.filter(p=>p.d!==d));
+  const seen=new Set([correct.t]),wr=[];
+  for(const p of others){if(!seen.has(p.t)&&!ts.includes(p.t)){seen.add(p.t);wr.push(p)}if(wr.length==3)break}
+  cur={d,correct};
+  $("qt").textContent=d;
+  $("opts").innerHTML="";
+  shuffle([correct,...wr]).forEach(o=>{
+    const b=document.createElement("button");b.className="opt";
+    b.innerHTML=`${esc(o.t)}<div class="d"></div>`;
+    b.onclick=()=>answer(b,o);b._o=o;$("opts").appendChild(b);
+  });
+}
+function answer(btn,o){
+  if(locked)return;locked=true;
+  const good=o.t===cur.correct.t;
+  [...$("opts").children].forEach(b=>{
+    b.disabled=true;
+    b.querySelector(".d").textContent="➜ "+b._o.d;
+    if(b._o.t===cur.correct.t)b.classList.add("ok");
+  });
+  if(!good){btn.classList.add("no","shake")}
+  $("game").classList.add("done");
+  good?(score+=2,okN++):(score-=1,badN++);
+  fx(good);upd();save();
+  $("next").style.display="block";$("next").focus();
+}
+function upd(){$("score").textContent=score;$("ok").textContent=okN;$("bad").textContent=badN}
+$("next").onclick=newQ;
+
+/* ===== FIREBASE ===== */
+const key=()=>name.toLowerCase().replace(/[^a-z0-9]+/g,"_")||"anon";
+let saveT;
+function save(){
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>setDoc(doc(db,COL,key()),{name,score,updated:serverTimestamp()},{merge:true}).catch(console.error),300);
+}
+onSnapshot(query(collection(db,COL),orderBy("score","desc"),limit(50)),snap=>{
+  const rows=snap.docs.map(d=>d.data());
+  $("rl").innerHTML=rows.slice(0,10).map((r,i)=>`<li class="${r.name===name?"me":""}"><b>${i+1}</b><span>${esc(String(r.name))}</span><em>${r.score}</em></li>`).join("")||"<li>Belum ada pemain</li>";
+  const idx=rows.findIndex(r=>r.name===name);
+  $("myrank").textContent=name?(idx>=0?`Kedudukan anda: #${idx+1} daripada ${rows.length}+ pemain`:"Kedudukan anda: di luar 50 teratas"):"";
+},e=>{console.error(e);$("rl").innerHTML="<li>Gagal memuatkan kedudukan</li>"});
+
+$("go").onclick=async()=>{
+  const v=$("nm").value.trim();if(!v){$("nm").focus();return}
+  name=v;$("who").textContent=name;
+  try{const s=await getDoc(doc(db,COL,key()));if(s.exists())score=s.data().score||0}catch(e){console.error(e)}
+  upd();$("modal").remove();save();newQ();
+};
+$("nm").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+</script>
+</body>
+</html>
