@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>星际躲避 · 摇杆游戏</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+    }
+
+    body {
+      background: #0a0f1e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 游戏主容器 - 横屏全屏 */
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at 30% 30%, #1a1f30, #0a0e14);
+      overflow: hidden;
+      touch-action: none;
+      /* 保证横屏 */
+      transform: rotate(0deg);
+      transition: transform 0.2s;
+    }
+
+    /* 所有界面层覆盖 */
+    .screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      background: rgba(8, 12, 20, 0.85);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.35s ease, visibility 0.35s;
+    }
+
+    .hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* 主页样式 */
+    .home-title {
+      font-size: clamp(2rem, 10vw, 4rem);
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 0 20px #6b8cff, 0 0 40px #3f5efb;
+      letter-spacing: 6px;
+      margin-bottom: 1rem;
+      animation: float 3s infinite alternate;
+    }
+
+    .home-sub {
+      color: #aab9ff;
+      font-size: 1.1rem;
+      margin-bottom: 3rem;
+      letter-spacing: 2px;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #3f5efb, #6b8cff);
+      border: none;
+      color: white;
+      font-size: 1.8rem;
+      font-weight: bold;
+      padding: 1rem 3.5rem;
+      border-radius: 60px;
+      box-shadow: 0 10px 25px rgba(63, 94, 251, 0.5), 0 0 15px #6b8cff;
+      letter-spacing: 3px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      transform: scale(1);
+    }
+
+    .btn:active {
+      transform: scale(0.94);
+      box-shadow: 0 5px 15px rgba(63, 94, 251, 0.8);
+    }
+
+    /* 游戏画布 */
+    #game-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* 游戏内UI (分数/生命等) */
+    .hud {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      z-index: 20;
+      color: white;
+      text-shadow: 0 0 10px #000;
+      font-size: 1.5rem;
+      font-weight: bold;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 12px 24px;
+      border-radius: 40px;
+      backdrop-filter: blur(5px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      pointer-events: none;
+      transition: 0.2s;
+    }
+
+    /* 虚拟摇杆区域 */
+    .joystick-area {
+      position: absolute;
+      bottom: 40px;
+      left: 40px;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: rgba(20, 30, 50, 0.45);
+      backdrop-filter: blur(4px);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 0 30px rgba(0, 150, 255, 0.2);
+      z-index: 30;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.2s;
+    }
+
+    .joystick-knob {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #aac8ff, #3f5efb);
+      box-shadow: 0 0 30px #3f5efb, 0 0 15px #fff;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      transition: transform 0.05s linear;
+      will-change: transform;
+    }
+
+    /* 右侧按钮区域 */
+    .action-buttons {
+      position: absolute;
+      bottom: 40px;
+      right: 40px;
+      display: flex;
+      gap: 25px;
+      z-index: 30;
+    }
+
+    .action-btn {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: rgba(30, 40, 70, 0.75);
+      backdrop-filter: blur(5px);
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 0 25px rgba(0, 200, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 2rem;
+      font-weight: bold;
+      text-shadow: 0 0 10px #0af;
+      transition: transform 0.1s, background 0.1s;
+      touch-action: none;
+      cursor: pointer;
+      color: #eef5ff;
+      padding: 5px;
+    }
+
+    .action-btn:active {
+      transform: scale(0.9);
+      background: rgba(80, 120, 255, 0.9);
+      box-shadow: 0 0 40px #3f8efb;
+    }
+
+    /* 暂停按钮（小型） */
+    .pause-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      z-index: 40;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      color: white;
+      font-size: 1.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.15s;
+      touch-action: none;
+    }
+
+    .pause-btn:active {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* 游戏结束层 */
+    .gameover-panel {
+      background: rgba(10, 15, 30, 0.95);
+      backdrop-filter: blur(12px);
+      border-radius: 40px;
+      padding: 2rem 3rem;
+      border: 2px solid #3f5efb;
+      box-shadow: 0 0 80px #3f5efb;
+      text-align: center;
+    }
+
+    .gameover-title {
+      font-size: 3rem;
+      color: #ff5e7c;
+      text-shadow: 0 0 30px #ff3b5c;
+      margin-bottom: 1rem;
+    }
+
+    .final-score {
+      font-size: 2rem;
+      color: #fff;
+      margin-bottom: 2rem;
+    }
+
+    /* 通用 */
+    .fade-in {
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      100% { transform: translateY(-10px); }
+    }
+
+    /* 横屏适配 */
+    @media (orientation: portrait) {
+      #game-container::before {
+        content: "请将手机横屏使用";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: white;
+        font-size: 2rem;
+        z-index: 999;
+        background: black;
+        padding: 20px 40px;
+        border-radius: 20px;
+        white-space: nowrap;
+      }
+    }
+  </style>
+</head>
+<body>
+<div id="game-container">
+  <!-- 主页界面 -->
+  <div id="homeScreen" class="screen">
+    <div class="home-title">星际躲避</div>
+    <div class="home-sub">摇杆移动 · 按钮加速</div>
+    <button class="btn" id="startBtn">开始游戏</button>
+  </div>
+
+  <!-- 游戏结束界面 -->
+  <div id="gameoverScreen" class="screen hidden">
+    <div class="gameover-panel">
+      <div class="gameover-title">游戏结束</div>
+      <div class="final-score" id="finalScore">得分: 0</div>
+      <button class="btn" id="restartBtn" style="font-size:1.4rem; padding:0.8rem 2.5rem;">再来一局</button>
+    </div>
+  </div>
+
+  <!-- 游戏画布 -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 游戏内UI -->
+  <div class="hud" id="scoreDisplay">得分 0</div>
+
+  <!-- 暂停按钮 -->
+  <div class="pause-btn" id="pauseBtn">⏸️</div>
+
+  <!-- 摇杆区域 -->
+  <div class="joystick-area" id="joystickArea">
+    <div class="joystick-knob" id="joystickKnob"></div>
+  </div>
+
+  <!-- 操作按钮 -->
+  <div class="action-buttons">
+    <div class="action-btn" id="boostBtn">⚡</div>
+    <div class="action-btn" id="shieldBtn">🛡️</div>
+  </div>
+
+  <!-- 音效占位 (使用Web Audio API动态生成) -->
+</div>
+
+<script>
+  (function() {
+    // ---------- 全局状态 ----------
+    const container = document.getElementById('game-container');
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI元素
+    const homeScreen = document.getElementById('homeScreen');
+    const gameoverScreen = document.getElementById('gameoverScreen');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const finalScoreEl = document.getElementById('finalScore');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const joystickArea = document.getElementById('joystickArea');
+    const joystickKnob = document.getElementById('joystickKnob');
+    const boostBtn = document.getElementById('boostBtn');
+    const shieldBtn = document.getElementById('shieldBtn');
+
+    // 游戏状态
+    let gameActive = false;
+    let paused = false;
+    let score = 0;
+    let gameOverFlag = false;
+
+    // 玩家属性
+    let player = {
+      x: 200,
+      y: 200,
+      radius: 20,
+      speed: 3.8,
+      vx: 0,
+      vy: 0,
+      color: '#7aa2ff',
+      shield: 0,       // 护盾持续时间(帧)
+      boost: 0,        // 加速持续时间(帧)
+      invincible: 0,   // 无敌帧(受伤后)
+    };
+
+    // 虚拟摇杆数据
+    let joystick = {
+      active: false,
+      centerX: 0,
+      centerY: 0,
+      deltaX: 0,
+      deltaY: 0,
+      maxRadius: 55,
+    };
+
+    // 动态实体
+    let enemies = [];       // 障碍物/敌人
+    let particles = [];     // 粒子特效
+    let stars = [];         // 背景星空
+
+    // 音效相关 (Web Audio API)
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    // 计时/帧率
+    let lastTimestamp = 0;
+    let enemySpawnTimer = 0;
+    const ENEMY_SPAWN_INTERVAL = 50; // 帧数间隔
+
+    // 屏幕尺寸
+    let screenW = 0, screenH = 0;
+
+    // 初始化尺寸 & 监听变化
+    function resizeCanvas() {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      canvas.width = w;
+      canvas.height = h;
+      screenW = w;
+      screenH = h;
+      // 重置玩家位置（如果超出边界）
+      player.x = Math.min(Math.max(player.x, player.radius), w - player.radius);
+      player.y = Math.min(Math.max(player.y, player.radius), h - player.radius);
+      // 初始化摇杆中心 (根据区域位置)
+      updateJoystickCenter();
+    }
+
+    // 更新摇杆区域中心 (依据布局)
+    function updateJoystickCenter() {
+      const rect = joystickArea.getBoundingClientRect();
+      joystick.centerX = rect.left + rect.width / 2;
+      joystick.centerY = rect.top + rect.height / 2;
+    }
+
+    // 窗口改变
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      updateJoystickCenter();
+    });
+
+    // ---------- 音效引擎 (Web Audio) ----------
+    function initAudio() {
+      if (audioCtx) return;
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        // 需要用户手势激活
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (e) {
+        console.warn('Web Audio 不支持', e);
+      }
+    }
+
+    // 播放音效: type 'move' 'collect' 'hit' 'boost' 'shield'
+    function playSound(type) {
+      if (!audioCtx || !soundEnabled) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'move') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(600, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(80, now + 0.25);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'collect') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(1320, now + 0.1);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      } else if (type === 'boost') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(900, now + 0.2);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } else if (type === 'shield') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(500, now);
+        osc.frequency.exponentialRampToValueAtTime(1000, now + 0.15);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+    }
+
+    // ---------- 粒子系统 ----------
+    function spawnParticles(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1 + Math.random() * 3;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1.0,
+          color: color,
+          size: 2 + Math.random() * 4,
+        });
+      }
+    }
+
+    // ---------- 星空背景 ----------
+    function initStars() {
+      stars = [];
+      for (let i = 0; i < 120; i++) {
+        stars.push({
+          x: Math.random() * screenW,
+          y: Math.random() * screenH,
+          size: Math.random() * 2.5 + 0.5,
+          brightness: Math.random() * 0.7 + 0.3,
+          speed: Math.random() * 0.3 + 0.1,
+        });
+      }
+    }
+
+    // ---------- 敌人生成 ----------
+    function spawnEnemy() {
+      const side = Math.floor(Math.random() * 4); // 0:左 1:右 2:上 3:下
+      let x, y;
+      const pad = 40;
+      if (side === 0) { x = -pad; y = Math.random() * screenH; }
+      else if (side === 1) { x = screenW + pad; y = Math.random() * screenH; }
+      else if (side === 2) { x = Math.random() * screenW; y = -pad; }
+      else { x = Math.random() * screenW; y = screenH + pad; }
+
+      const radius = 10 + Math.random() * 18;
+      const angle = Math.atan2(player.y - y, player.x - x);
+      const speed = 1.2 + Math.random() * 2.2;
+
+      enemies.push({
+        x, y,
+        radius,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        color: `hsl(${Math.random() * 40 + 340}, 80%, 60%)`,
+        hp: 1,
+        wobble: Math.random() * 100,
+      });
+    }
+
+    // ---------- 重置游戏 ----------
+    function resetGame() {
+      gameActive = true;
+      gameOverFlag = false;
+      paused = false;
+      score = 0;
+      scoreDisplay.innerText = `得分 0`;
+      enemies = [];
+      particles = [];
+      player.x = screenW * 0.3;
+      player.y = screenH * 0.5;
+      player.shield = 0;
+      player.boost = 0;
+      player.invincible = 0;
+      player.vx = 0;
+      player.vy = 0;
+
+      // 重置摇杆视觉
+      joystickKnob.style.transform = 'translate(0px, 0px)';
+      joystick.active = false;
+      joystick.deltaX = 0;
+      joystick.deltaY = 0;
+
+      initStars();
+      enemySpawnTimer = 0;
+
+      homeScreen.classList.add('hidden');
+      gameoverScreen.classList.add('hidden');
+      // 确保摇杆和按钮可见
+      joystickArea.style.opacity = '1';
+      joystickArea.style.pointerEvents = 'auto';
+      document.querySelector('.action-buttons').style.opacity = '1';
+      document.querySelector('.action-buttons').style.pointerEvents = 'auto';
+      pauseBtn.style.opacity = '1';
+      pauseBtn.style.pointerEvents = 'auto';
+    }
+
+    // ---------- 游戏结束 ----------
+    function endGame() {
+      if (gameOverFlag) return;
+      gameActive = false;
+      gameOverFlag = true;
+      finalScoreEl.innerText = `得分: ${score}`;
+      gameoverScreen.classList.remove('hidden');
+      // 隐藏摇杆/按钮 (但保留视觉)
+      joystickArea.style.opacity = '0.5';
+      joystickArea.style.pointerEvents = 'none';
+      document.querySelector('.action-buttons').style.opacity = '0.5';
+      document.querySelector('.action-buttons').style.pointerEvents = 'none';
+      pauseBtn.style.opacity = '0.5';
+      pauseBtn.style.pointerEvents = 'none';
+      playSound('hit');
+    }
+
+    // ---------- 更新逻辑 ----------
+    function updateGame() {
+      if (!gameActive || paused || gameOverFlag) return;
+
+      // 1. 玩家移动 (摇杆输入)
+      if (joystick.active && (joystick.deltaX !== 0 || joystick.deltaY !== 0)) {
+        const len = Math.hypot(joystick.deltaX, joystick.deltaY);
+        const normX = joystick.deltaX / Math.max(1, len);
+        const normY = joystick.deltaY / Math.max(1, len);
+        const magnitude = Math.min(1, len / joystick.maxRadius);
+        const speed = player.speed * (player.boost > 0 ? 1.9 : 1.0);
+        player.vx = normX * speed * magnitude;
+        player.vy = normY * speed * magnitude;
+      } else {
+        // 无输入时减速
+        player.vx *= 0.85;
+        player.vy *= 0.85;
+      }
+
+      player.x += player.vx;
+      player.y += player.vy;
+
+      // 边界碰撞 (限制在屏幕内，弹性)
+      const r = player.radius;
+      if (player.x - r < 0) { player.x = r; player.vx *= -0.4; }
+      if (player.x + r > screenW) { player.x = screenW - r; player.vx *= -0.4; }
+      if (player.y - r < 0) { player.y = r; player.vy *= -0.4; }
+      if (player.y + r > screenH) { player.y = screenH - r; player.vy *= -0.4; }
+
+      // 2. 减少buff计时
+      if (player.shield > 0) player.shield--;
+      if (player.boost > 0) player.boost--;
+      if (player.invincible > 0) player.invincible--;
+
+      // 3. 敌人生成
+      enemySpawnTimer++;
+      if (enemySpawnTimer >= ENEMY_SPAWN_INTERVAL) {
+        enemySpawnTimer = 0;
+        if (enemies.length < 18) spawnEnemy();
+        // 随着分数增加生成更快
+        if (score > 30 && Math.random() < 0.4) spawnEnemy();
+      }
+
+      // 4. 更新敌人
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        e.x += e.vx;
+        e.y += e.vy;
+        e.wobble += 0.05;
+
+        // 超出屏幕太远则移除
+        if (e.x < -150 || e.x > screenW + 150 || e.y < -150 || e.y > screenH + 150) {
+          enemies.splice(i, 1);
+          continue;
+        }
+
+        // 碰撞检测 (玩家与敌人)
+        const dx = player.x - e.x;
+        const dy = player.y - e.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < player.radius + e.radius) {
+          // 碰撞处理
+          if (player.shield > 0) {
+            // 护盾抵挡，消灭敌人
+            spawnParticles(e.x, e.y, '#6b8cff', 12);
+            enemies.splice(i, 1);
+            playSound('collect');
+            score += 3;
+            scoreDisplay.innerText = `得分 ${score}`;
+          } else if (player.invincible > 0) {
+            // 无敌状态，忽略
+          } else {
+            // 受伤，结束游戏
+            spawnParticles(player.x, player.y, '#ff4d6d', 30);
+            endGame();
+          }
+          break;
+        }
+      }
+
+      // 5. 更新粒子
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.02;
+        p.vx *= 0.98;
+        p.vy *= 0.98;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // 6. 背景星星移动
+      stars.forEach(s => {
+        s.y += s.speed * 0.5;
+        if (s.y > screenH) { s.y = 0; s.x = Math.random() * screenW; }
+      });
+
+      // 得分自动增长 (生存奖励)
+      if (Math.random() < 0.02) {
+        score += 1;
+        scoreDisplay.innerText = `得分 ${score}`;
+        if (score % 5 === 0) playSound('collect');
+      }
+    }
+
+    // ---------- 绘制 ----------
+    function draw() {
+      ctx.clearRect(0, 0, screenW, screenH);
+
+      // 背景渐变
+      const grad = ctx.createRadialGradient(screenW*0.3, screenH*0.3, 100, screenW*0.7, screenH*0.7, Math.max(screenW, screenH));
+      grad.addColorStop(0, '#121a2a');
+      grad.addColorStop(1, '#05080f');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, screenW, screenH);
+
+      // 绘制星星
+      stars.forEach(s => {
+        ctx.globalAlpha = s.brightness * 0.8;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      // 绘制敌人
+      enemies.forEach(e => {
+        // 外发光
+        ctx.shadowColor = e.color;
+        ctx.shadowBlur = 20;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+        ctx.fillStyle = e.color;
+        ctx.fill();
+
+        // 内部亮点
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(e.x - 3, e.y - 3, e.radius * 0.4, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff9e6';
+        ctx.fill();
+      });
+
+      // 绘制粒子
+      particles.forEach(p => {
+        ctx.globalAlpha = p.life;
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+      });
+
+      // 重置阴影
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+
+      // 绘制玩家 (飞船/角色)
+      if (gameActive || !gameOverFlag) {
+        // 护盾光环
+        if (player.shield > 0) {
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, player.radius + 10, 0, Math.PI * 2);
+          ctx.strokeStyle = '#4affd0';
+          ctx.lineWidth = 5;
+          ctx.shadowBlur = 30;
+          ctx.shadowColor = '#4affd0';
+          ctx.stroke();
+        }
+        // 加速特效
+        if (player.boost > 0) {
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, player.radius + 6, 0, Math.PI * 2);
+          ctx.strokeStyle = '#ffb347';
+          ctx.lineWidth = 4;
+          ctx.shadowBlur = 25;
+          ctx.shadowColor = '#ffaa33';
+          ctx.stroke();
+        }
+
+        // 主体
+        ctx.shadowBlur = 40;
+        ctx.shadowColor = '#3f8efb';
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+        ctx.fillStyle = player.invincible > 0 ? '#ffffff' : player.color;
+        ctx.fill();
+
+        // 驾驶舱/眼睛
+        ctx.shadowBlur = 15;
+        ctx.beginPath();
+        ctx.arc(player.x - 5, player.y - 6, player.radius * 0.35, 0, Math.PI * 2);
+        ctx.fillStyle = '#e0f0ff';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(player.x + 5, player.y - 6, player.radius * 0.25, 0, Math.PI * 2);
+        ctx.fillStyle = '#e0f0ff';
+        ctx.fill();
+
+        // 重置阴影
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    // ---------- 游戏主循环 ----------
+    function gameLoop(now) {
+      // 帧率无关更新 (但保持稳定)
+      if (lastTimestamp === 0) lastTimestamp = now;
+      const delta = Math.min(100, now - lastTimestamp);
+      lastTimestamp = now;
+
+      updateGame();
+      draw();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ---------- 摇杆控制 ----------
+    function handleJoystickStart(e) {
+      e.preventDefault();
+      if (!gameActive || paused || gameOverFlag) return;
+      joystick.active = true;
+      updateJoystickCenter(); // 确保中心正确
+      moveJoystick(e);
+      playSound('move');
+    }
+
+    function handleJoystickMove(e) {
+      e.preventDefault();
+      if (!joystick.active || !gameActive || paused || gameOverFlag) return;
+      moveJoystick(e);
+    }
+
+    function handleJoystickEnd(e) {
+      e.preventDefault();
+      if (!joystick.active) return;
+      joystick.active = false;
+      joystick.deltaX = 0;
+      joystick.deltaY = 0;
+      joystickKnob.style.transform = `translate(0px, 0px)`;
+    }
+
+    function moveJoystick(e) {
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+      let dx = clientX - joystick.centerX;
+      let dy = clientY - joystick.centerY;
+      const distance = Math.hypot(dx, dy);
+      const maxDist = joystick.maxRadius;
+
+      if (distance > maxDist) {
+        dx = (dx / distance) * maxDist;
+        dy = (dy / distance) * maxDist;
+      }
+
+      joystick.deltaX = dx;
+      joystick.deltaY = dy;
+
+      // 移动摇杆视觉
+      joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    }
+
+    // 摇杆事件绑定
+    joystickArea.addEventListener('touchstart', handleJoystickStart, { passive: false });
+    joystickArea.addEventListener('touchmove', handleJoystickMove, { passive: false });
+    joystickArea.addEventListener('touchend', handleJoystickEnd);
+    joystickArea.addEventListener('touchcancel', handleJoystickEnd);
+    // 鼠标支持 (用于调试)
+    joystickArea.addEventListener('mousedown', handleJoystickStart);
+    window.addEventListener('mousemove', (e) => {
+      if (joystick.active) handleJoystickMove(e);
+    });
+    window.addEventListener('mouseup', handleJoystickEnd);
+
+    // ---------- 按钮功能 ----------
+    // 加速按钮
+    boostBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (!gameActive || paused || gameOverFlag) return;
+      player.boost = 120; // 约2秒
+      playSound('boost');
+      spawnParticles(player.x, player.y, '#ffaa33', 15);
+    });
+    boostBtn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      if (!gameActive || paused || gameOverFlag) return;
+      player.boost = 120;
+      playSound('boost');
+      spawnParticles(player.x, player.y, '#ffaa33', 15);
+    });
+
+    // 护盾按钮
+    shieldBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (!gameActive || paused || gameOverFlag) return;
+      player.shield = 180; // 约3秒
+      player.invincible = 30;
+      playSound('shield');
+      spawnParticles(player.x, player.y, '#4affd0', 20);
+    });
+    shieldBtn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      if (!gameActive || paused || gameOverFlag) return;
+      player.shield = 180;
+      player.invincible = 30;
+      playSound('shield');
+      spawnParticles(player.x, player.y, '#4affd0', 20);
+    });
+
+    // 暂停按钮
+    pauseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!gameActive || gameOverFlag) return;
+      paused = !paused;
+      pauseBtn.innerText = paused ? '▶️' : '⏸️';
+      if (!paused) updateJoystickCenter(); // 恢复时避免位置偏移
+    });
+
+    // 开始游戏
+    startBtn.addEventListener('click', () => {
+      initAudio();
+      // 激活音频上下文
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      resetGame();
+      resizeCanvas();  // 确保尺寸正确
+      initStars();
+      playSound('collect');
+    });
+
+    // 重新开始
+    restartBtn.addEventListener('click', () => {
+      resetGame();
+      resizeCanvas();
+      initStars();
+      playSound('collect');
+    });
+
+    // 首次触摸激活音频
+    document.body.addEventListener('touchstart', function initOnTouch() {
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      document.body.removeEventListener('touchstart', initOnTouch);
+    }, { once: true });
+
+    document.body.addEventListener('mousedown', function initOnClick() {
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      document.body.removeEventListener('mousedown', initOnClick);
+    }, { once: true });
+
+    // ---------- 启动 ----------
+    function init() {
+      resizeCanvas();
+      initStars();
+      // 默认显示主页，游戏隐藏但准备
+      gameActive = false;
+      // 设置画布尺寸
+      requestAnimationFrame(gameLoop);
+      // 初始摇杆中心
+      updateJoystickCenter();
+    }
+
+    init();
+
+    // 监听屏幕旋转/大小变化更新摇杆中心
+    window.addEventListener('resize', () => {
+      setTimeout(updateJoystickCenter, 60);
+    });
+  })();
+</script>
+</body>
+</html>
