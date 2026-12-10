@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Humoral Immune Response – Interactive 3D Explainer</title>
+<link rel="icon" type="image/png" href="zijunlogo.png">
+<link rel="apple-touch-icon" href="zijunlogo.png">
+<style>
+:root{--bg:#0b1220;--panel:#121b2e;--line:#243350;--tx:#e6edf7;--mut:#9fb0cc;--ac:#3ad0ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+header img{width:44px;height:44px;border-radius:10px;object-fit:contain}
+h1{font-size:20px;margin:0}header p{margin:0;color:var(--mut);font-size:13px}
+main{max-width:1280px;margin:0 auto;padding:18px}
+.grid{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.wrap{position:relative}
+#c3d,#gr{width:100%;display:block;border-radius:10px;background:radial-gradient(ellipse at 50% 40%,#0e1f33,#070b16)}
+#c3d{height:580px;touch-action:none}#gr{height:400px;cursor:crosshair}
+.hud{position:absolute;left:10px;bottom:10px;max-width:52%;background:#0a1020d0;border-radius:10px;padding:8px 12px;pointer-events:none;font-size:13px}
+.hud .t{font-weight:700;color:#7fdcff;font-size:16px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+button{background:#1b2742;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 13px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--ac)}.chip{font-size:12px;padding:5px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+label{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:8px}
+input[type=range]{accent-color:var(--ac)}#scrub{width:220px}
+h3{margin:22px 0 10px;font-size:17px}
+.pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+.pt{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 46px;position:relative;cursor:pointer;font-size:14px;transition:.2s}
+.pt span{position:absolute;left:10px;top:9px;width:26px;height:26px;border-radius:50%;background:#1b2742;display:grid;place-items:center;font-size:12px;color:var(--ac)}
+.pt.on{border-color:var(--ac);background:#133044;box-shadow:0 0 0 1px var(--ac) inset}
+.pt.on span{background:var(--ac);color:#04202a}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <img src="zijunlogo.png" alt="Zijun logo" onerror="this.style.display='none'">
+  <div><h1>Explain humoral immune responses <small style="color:var(--mut);font-weight:400">[12m]</small></h1>
+  <p>Dynamic 3D B-cell / antibody animation + graph + sound. Drag to rotate, scroll to zoom.</p></div>
+</header>
+<main>
+  <div class="ctl">
+    <button id="play">⏸ Pause</button>
+    <button id="restart">⟲ Restart</button>
+    <label>Speed <input id="spd" type="range" min="0.1" max="3" step="0.1" value="1"><b id="spdv">1.0×</b></label>
+    <label>Time <input id="scrub" type="range" min="0" max="28" step="0.01" value="0"></label>
+    <label><input id="loop" type="checkbox" checked> Loop</label>
+    <label><input id="auto" type="checkbox" checked> Cinematic camera</label>
+    <label><input id="lbl" type="checkbox" checked> Labels</label>
+    <button id="snd">🔇 Sound: off</button>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h2>3D model: B cell → clone → plasma cells → antibodies → antigen clearance</h2>
+      <div class="wrap"><canvas id="c3d"></canvas>
+        <div class="hud"><div class="t" id="ph"></div><div id="cap"></div><div id="st" style="color:#9fe0ff;margin-top:4px"></div></div></div>
+      <div class="legend">
+        <span><i style="background:#8ae04a"></i>Antigen (yellow = epitopes)</span><span><i style="background:#37d6a0"></i>B cell</span><span><i style="background:#6a7dff"></i>Helper T (TH)</span>
+        <span><i style="background:#ff7ac8"></i>Plasma cell</span><span><i style="background:#ffcc33"></i>Memory B cell</span><span><i style="background:#ffa23d"></i>IgM (large Y)</span><span><i style="background:#3ad0ff"></i>IgG (Y)</span>
+        <span><i style="background:#ff9a3d"></i>IL-2</span><span><i style="background:#f0d060"></i>Complement</span>
+      </div>
+    </div>
+    <div class="card"><h2>Levels vs time</h2><canvas id="gr"></canvas>
+      <div class="legend"><span><i style="background:#8ae04a"></i>Antigen</span><span><i style="background:#37d6a0"></i>B cells</span><span><i style="background:#ff7ac8"></i>Plasma cells</span><span><i style="background:#ffa23d"></i>IgM</span><span><i style="background:#3ad0ff"></i>IgG</span><span><i style="background:#ffcc33"></i>Memory B</span><span>Relative numbers. Note the faster, larger IgG surge in the secondary response. Click/drag to scrub.</span></div></div>
+  </div>
+  <h3>Mark-scheme points <small style="color:var(--mut);font-weight:400">(click a point to jump to that stage)</small></h3>
+  <div class="pts" id="pts"></div>
+</main>
+<footer>Zijun · Humoral immunity explainer · Schematic model, not to scale</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),T=28,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+const ob=x=>{x=cl(x,0,1);const c=1.70158,d=c+1;return 1+d*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const AG=t=>ss(.5,3,t)-ss(15.5,20.5,t)+.7*ss(23.5,24,t)-.7*ss(24.8,27,t),BC=t=>ss(8.5,11.5,t)-.8*ss(12.5,15,t),
+ PC=t=>ss(11.5,14,t)*(1-ss(19,22,t))+1.2*ss(24,25,t)*(1-ss(26.5,28,t)),IGM=t=>.7*ss(13.5,16.5,t)*(1-ss(19,23,t)),
+ IGG=t=>.6*ss(17,21,t)-.3*ss(21,23.5,t)+1.0*ss(24.2,26,t),MB=t=>.5*ss(11.5,15,t)+.1*ss(25,27,t);
+const PH=[[0,1.5,'Extracellular antigens in blood, lymph and tissue fluid','inf','Humoral immunity uses antigen–antibody reactions to eliminate extracellular bacteria, viruses and toxins.'],
+[1.5,4,'Antigen binds BCR → receptor-mediated endocytosis','bind','Foreign antigens bind specific B-cell receptors and are taken into the B cell.'],
+[4,6.5,'Antigen processed → epitopes on MHC II','proc','The antigen is cut into peptides; epitopes are displayed as antigen–MHC II complexes.'],
+[6.5,8.5,'Helper T cell (CD4) binds antigen–MHC II','th','TH cells with CD4 and a specific antigen receptor bind the complex on the B cell.'],
+[8.5,11,'IL-2 → clonal expansion of B cells','clone','TH cells release IL-2; free antigens binding surface antibodies drive even more proliferation.'],
+[11,13,'Differentiation: plasma cells & memory B cells','diff','Short-lived effector plasma cells and long-lived memory B cells are formed.'],
+[13,15.5,'Plasma cells: antibody factories','ab','Large amounts of specific antibodies are synthesised and secreted into blood and lymph.'],
+[15.5,19,'Antigen–antibody reactions','rxn','Agglutination, precipitation, neutralisation and activation of the complement system.'],
+[19,21.5,'IgM first (complement) → IgG (phagocytosis)','ig','IgG coats antigens so phagocytes can engulf them.'],
+[21.5,23.5,'Memory B cells persist','mem','Memory B cells circulate for months, years or a lifetime.'],
+[23.5,28.01,'Re-exposure: rapid, large IgG secondary response','sec','Memory B cells quickly divide into plasma cells that make large amounts of IgG.']];
+const phase=t=>PH.find(p=>t<p[1])||PH[PH.length-1];
+const HL={inf:[1],bind:[2],proc:[3],th:[4],clone:[5,6],diff:[7],ab:[8],rxn:[9],ig:[10],mem:[11],sec:[12]};
+let t=0,playing=true,speed=1,loop=true,last=performance.now(),dr=0,rt=0;
+[['Antigens',0],['BCR binding',1.5],['MHC II',4],['TH binds',6.5],['Clonal expansion',8.5],['Plasma / memory',11],['Antibodies',13],['Reactions',15.5],['IgM → IgG',19],['Memory',21.5],['Secondary',23.5]].forEach(([l,s])=>{const b=document.createElement('button');b.className='chip';b.textContent=l;b.onclick=()=>{t=s+.02;sync()};$('chips').appendChild(b)});
+const POINTS=[
+["Humoral immune response involves antigen-antibody reactions to eliminate extracellular antigens such as bacteria, viruses, or toxins in blood, lymph, and tissue fluid",'inf'],
+["During an infection, foreign antigen particles bind to specific B-cell receptors and enter the B cell via receptor-mediated endocytosis",'bind'],
+["Inside the B cells, the antigen is cut into peptide fragments and its epitopes are presented on class II MHC proteins, forming an antigen-MHC protein complex on the B cell surface",'proc'],
+["TH cells with CD4 receptors and specific antigen receptors bind to the antigen-MHC class II complex on the B cell",'th'],
+["This binding stimulates TH cells to release IL-2, triggering clonal expansion of the B cell into a clone of B cells specific to that antigen",'clone'],
+["In addition, free antigens bind directly to surface antibodies on B cells, triggering even more B cell proliferation",'clone'],
+["Proliferating B cells differentiate into short-lived effector plasma cells and long-lived memory B cells",'diff'],
+["Plasma cells act as antibody factories, synthesising and secreting large amounts of specific antibodies that circulate in lymph and blood",'ab'],
+["Secreted antibodies bind specifically to the foreign antigen via antigen-antibody reactions such as agglutination, precipitation, neutralisation, and activation of the complement system",'rxn'],
+["IgM antibodies are produced first to activate the complement system, followed later by IgG antibodies which promote phagocytosis",'ig'],
+["Memory B cells circulate in the body for months, years, or a lifetime to maintain immunological memory",'mem'],
+["Upon re-exposure to the same antigen, memory B cells rapidly divide into plasma cells to produce large amounts of IgG, resulting in a rapid, long-lasting, and effective secondary immune response",'sec']];
+const cards=POINTS.map(([x,k],i)=>{const e=document.createElement('div');e.className='pt';e.innerHTML=`<span>${i+1}</span>${x}`;e.onclick=()=>{t=PH.find(p=>p[3]==k)[0]+.05;sync()};$('pts').appendChild(e);return e});
+function sync(){$('scrub').value=t}
+$('play').onclick=()=>{playing=!playing;if(playing&&t>=T)t=0;$('play').textContent=playing?'⏸ Pause':'▶ Play'};
+$('restart').onclick=()=>{t=0;playing=true;$('play').textContent='⏸ Pause'};
+$('spd').oninput=e=>{speed=+e.target.value;$('spdv').textContent=speed.toFixed(1)+'×'};
+$('scrub').oninput=e=>t=+e.target.value;$('loop').onchange=e=>loop=e.target.checked;
+/* ---------- sound ---------- */
+let AC=null,snd=false;
+$('snd').onclick=()=>{snd=!snd;if(snd&&!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(snd&&AC.resume)AC.resume();$('snd').textContent=snd?'🔊 Sound: on':'🔇 Sound: off';if(snd)tone(660,.12,'sine',.1)};
+function tone(f,d=.15,type='sine',v=.12,f2=null,dl=0){if(!snd||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+dl;o.type=type;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);
+ g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.008);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d+.05)}
+const sGulp=()=>tone(220,.18,'sine',.2,520),sDing=()=>{tone(784,.4,'sine',.1);tone(1175,.5,'sine',.08,null,.12)},sBlip=f=>tone(f,.08,'sine',.07,f*1.5),sClunk=()=>tone(180,.15,'square',.08,90),
+ sThump=()=>{tone(90,.45,'sine',.35,38);for(let i=0;i<6;i++)tone(400+Math.random()*900,.1,'sine',.08,150,i*.04)},sPew=()=>tone(1500,.1,'triangle',.04,700);
+/* ---------- 3D setup ---------- */
+const cv=$('c3d'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);
+cam.position.set(.5,.5,21);cam.lookAt(.5,.3,0);
+scene.add(new THREE.AmbientLight(0x8890b0,.9));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(4,8,8);scene.add(dl);
+const pl1=new THREE.PointLight(0x3ad0ff,1.2,30);pl1.position.set(8,4,6);scene.add(pl1);const pl2=new THREE.PointLight(0xff7ac8,1.1,30);pl2.position.set(-8,-3,6);scene.add(pl2);
+const world=new THREE.Group();world.rotation.set(.1,-.18,0);scene.add(world);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),Zv=V(0,0,1),col=h=>new THREE.Color(h);
+const M=(c,o,e)=>new THREE.MeshPhongMaterial({color:c,transparent:o!=null&&o<1,opacity:o==null?1:o,emissive:e||0,shininess:70});
+const SPH=new THREE.SphereGeometry(1,24,18),CYL=new THREE.CylinderGeometry(.045,.045,1,6),ICO=new THREE.IcosahedronGeometry(1,1);
+function cell(r,c,o,e){const m=new THREE.Mesh(SPH,M(c,o,e));m.userData.r=r;m.scale.setScalar(r);world.add(m);return m}
+function wob(m,ph,a,k){const r=m.userData.r*(k||1);m.scale.set(r*(1+a*Math.sin(rt*3+ph)),r*(1+a*Math.cos(rt*2.6+ph)),r*(1+a*Math.sin(rt*2.2+ph*2)))}
+const fib=(i,n)=>{const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*2.399963;return V(Math.cos(a)*r,y,Math.sin(a)*r)};
+function studs(par,n,c,tip,len){const arr=[];for(let i=0;i<n;i++){const d=fib(i,n),g=new THREE.Group(),s=new THREE.Mesh(CYL,M(c));s.scale.set(1,len,1);s.position.y=len/2;g.add(s);
+ const tp=new THREE.Mesh(SPH,M(tip,1,tip));tp.scale.setScalar(.1);tp.position.y=len+.05;g.add(tp);g.position.copy(d);g.quaternion.setFromUnitVectors(UP,d);par.add(g);arr.push(g)}return arr}
+function label(txt,c){const k=document.createElement('canvas');k.width=340;k.height=64;const g=k.getContext('2d');g.fillStyle='rgba(10,16,30,.8)';g.fillRect(0,8,340,48);g.font='bold 22px sans-serif';g.textAlign='center';g.fillStyle=c;g.fillText(txt,170,42);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),depthTest:false,transparent:true}));s.scale.set(3.4,.64,1);world.add(s);return s}
+/* particles */
+const NP=3200,pp=new Float32Array(NP*3),pv=new Float32Array(NP*3),pc=new Float32Array(NP*3),po=new Float32Array(NP*3),pl=new Float32Array(NP),pm=new Float32Array(NP),pg=new Array(NP),psp=new Float32Array(NP);let pi=0;
+const gtex=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.35,'#fffa');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(k)})();
+const pgeo=new THREE.BufferGeometry();pgeo.setAttribute('position',new THREE.BufferAttribute(po,3));const pcol=new Float32Array(NP*3);pgeo.setAttribute('color',new THREE.BufferAttribute(pcol,3));
+const pts=new THREE.Points(pgeo,new THREE.PointsMaterial({size:.42,map:gtex,vertexColors:true,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));pts.frustumCulled=false;world.add(pts);
+for(let i=0;i<NP;i++)pp[i*3+2]=999;
+function emit(x,y,z,vx,vy,vz,c,life,g,sp){const i=pi;pi=(pi+1)%NP;pp[i*3]=x;pp[i*3+1]=y;pp[i*3+2]=z;pv[i*3]=vx;pv[i*3+1]=vy;pv[i*3+2]=vz;pc[i*3]=c.r;pc[i*3+1]=c.g;pc[i*3+2]=c.b;pl[i]=pm[i]=life;pg[i]=g||null;psp[i]=sp||0}
+function rnd3(){const a=Math.random()*6.283,b=Math.random()*2-1,r=Math.sqrt(1-b*b);return V(Math.cos(a)*r,b,Math.sin(a)*r)}
+function burst(p,c,n,sp,life){for(let i=0;i<n;i++){const d=rnd3(),k=sp*(.3+Math.random());emit(p.x,p.y,p.z,d.x*k,d.y*k,d.z*k,c,life*(.6+Math.random()*.6))}}
+const tmp=V(0,0,0);
+function stepParticles(dt){for(let i=0;i<NP;i++){if(pl[i]<=0){po[i*3+2]=999;pcol[i*3]=pcol[i*3+1]=pcol[i*3+2]=0;continue}
+  pl[i]-=dt;const g=pg[i],k=i*3;if(g){g(tmp);const dx=tmp.x-pp[k],dy=tmp.y-pp[k+1],dz=tmp.z-pp[k+2],d=Math.hypot(dx,dy,dz)||1;if(d<.4){pl[i]=0;continue}const s=psp[i],w=Math.min(1,dt*7);pv[k]+=(dx/d*s-pv[k])*w;pv[k+1]+=(dy/d*s-pv[k+1])*w;pv[k+2]+=(dz/d*s-pv[k+2])*w}
+  else{const dm=1-1.3*dt;pv[k]*=dm;pv[k+1]*=dm;pv[k+2]*=dm}
+  pp[k]+=pv[k]*dt;pp[k+1]+=pv[k+1]*dt;pp[k+2]+=pv[k+2]*dt;const f=Math.min(1,pl[i]/pm[i]*2);po[k]=pp[k];po[k+1]=pp[k+1];po[k+2]=pp[k+2];pcol[k]=pc[k]*f;pcol[k+1]=pc[k+1]*f;pcol[k+2]=pc[k+2]*f}
+ pgeo.attributes.position.needsUpdate=true;pgeo.attributes.color.needsUpdate=true}
+const DN=160,dgeo=new THREE.BufferGeometry(),dp=new Float32Array(DN*3);for(let i=0;i<DN;i++){dp[i*3]=(Math.random()-.5)*26;dp[i*3+1]=(Math.random()-.5)*14;dp[i*3+2]=(Math.random()-.5)*8-3}
+dgeo.setAttribute('position',new THREE.BufferAttribute(dp,3));const dust=new THREE.Points(dgeo,new THREE.PointsMaterial({size:.12,map:gtex,color:0x6fa0d0,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.6}));world.add(dust);
+/* ---------- actors ---------- */
+const lerpV=(a,b,u)=>a.clone().lerp(b,u);
+const BP=V(-6,-.5,0),bc=cell(1.4,0x37d6a0,.65,0x08301f),nuc=new THREE.Mesh(SPH,M(0x1f8a68));nuc.scale.setScalar(.42);nuc.position.set(.1,-.1,0);bc.add(nuc);
+const bcr=studs(bc,14,0x9fe8cc,0x3ad0ff,.3),mhc=studs(bc,12,0xcfeee0,0xffe14a,.22);
+const frag=[];for(let i=0;i<12;i++){const f=new THREE.Mesh(SPH,M(0xffe14a,1,0xffe14a));f.scale.setScalar(.06);bc.add(f);frag.push({f,p:rnd3().multiplyScalar(.2+Math.random()*.45),ph:Math.random()*9})}
+// BCR antigens
+const BAD=[V(1,.4,.2),V(.9,-.5,.3),V(.6,.8,0),V(.7,-.9,.1),V(1,0,-.4)].map(v=>v.normalize()),BA=BAD.map((d,i)=>{const m=new THREE.Mesh(ICO,M(0x8ae04a,1,0x2a6a1a));world.add(m);return{m,d,a:1.7+i*.28,s:V(-1+Math.random()*3,-3+Math.random()*6,(Math.random()-.5)*2)}});
+// helper T
+const thP=V(3.8,4.8,0),th0=cell(.95,0x6a7dff,.9,0x151a55),thS=studs(th0,8,0xb8c2ff,0x6a7dff,.25);
+// antigens
+function epis(m,n){for(let i=0;i<n;i++){const e=new THREE.Mesh(SPH,M(0xffe14a,1,0xffe14a));e.scale.setScalar(.2);e.position.copy(fib(i,n)).multiplyScalar(1.15);m.add(e)}}
+const CA=V(5.6,3.7,0),CB=V(8.4,1,0),CD=V(3.6,-3.5,0),TCp=V(8.2,-4.2,0),AGL=[];
+const GR={A:{n:4,c:V(6,3.4,0),r:.5,col:0x8ae04a},B:{n:4,c:V(7.5,1.4,0),r:.33,col:0x8ae04a},C:{n:4,c:V(7.2,-1.6,0),r:.36,col:0xb070ff},D:{n:4,c:V(4.2,-2,0),r:.55,col:0x8ae04a},E:{n:4,c:V(4.8,.3,0),r:.5,col:0x8ae04a},S:{n:8,c:V(6,0,0),r:.45,col:0x8ae04a}};
+Object.entries(GR).forEach(([g,d])=>{for(let i=0;i<d.n;i++){const m=new THREE.Mesh(ICO,M(d.col,1,g=='C'?0x40207a:0x2a6a1a));world.add(m);if(g!='C')epis(m,g=='B'?3:6);
+ const a={g,i,r:d.r,m,ph:Math.random()*9,home:d.c.clone().add(V((Math.random()-.5)*4,(Math.random()-.5)*(g=='S'?8:3.4),(Math.random()-.5)*2)),off:V((i%2-.5)*(g=='B'?.9:1.2),(Math.floor(i/2)%2-.5)*(g=='B'?.9:1.2),0),p:V(0,0,0),sc:1};
+ if(g=='D'){a.pores=[0,1,2,3].map(j=>{const n=fib(j,4),gr=new THREE.Group(),tor=new THREE.Mesh(new THREE.TorusGeometry(.35,.1,8,14),M(0xf0d060,1,0x806010));gr.add(tor);gr.position.copy(n).multiplyScalar(1.02);gr.quaternion.setFromUnitVectors(Zv,n);gr.scale.setScalar(.001);m.add(gr);return gr});a.ly=18.7+i*.18}
+ if(g=='E')a.eg=20.4+i*.35;if(g=='S')a.k=26.9+i*.07;AGL.push(a)}});
+const AGG=g=>AGL.filter(a=>a.g==g),Dag=AGG('D'),Eag=AGG('E');
+// tissue cell, phagocyte
+const tcell=cell(1,0xd88a6a,.8,0x201008);const tcS=studs(tcell,6,0xe8b090,0x888899,.25);tcell.position.copy(TCp);
+const phag=cell(1.4,0xa06bd6,.6,0x2a1050);phag.visible=false;const PHP=V(5.9,-.9,0),PH0=V(11,-2.6,0);
+// clones
+const CL=[],MEMIDX=[1,4,7,10,14,18];
+for(let i=0;i<22;i++){const m=cell(.55,0x37d6a0,.95,0x08301f),fate=MEMIDX.includes(i)?'M':'P';m.userData.cur=col(0x37d6a0);
+ const rings=[];if(fate=='P')for(let k=0;k<2;k++){const r=new THREE.Mesh(new THREE.TorusGeometry(.7,.06,6,16),M(0x8a2a60,1,0x601a40));r.rotation.x=k*1.2;m.add(r);rings.push(r)}
+ CL.push({m,fate,b:8.9+i*.1,d:11.2+i*.09,h:V(-.3+(Math.random()-.5)*4.4,1.5+(Math.random()-.5)*4,(Math.random()-.5)*3),ph:Math.random()*9,p:V(0,0,0),rings,sc:0})}
+const PLS=CL.filter(c=>c.fate=='P'),MEMS=CL.filter(c=>c.fate=='M');
+const SP=[];for(let i=0;i<12;i++){const m=cell(.7,0xff7ac8,.95,0x601a40);const rings=[0,1].map(k=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.7,.06,6,16),M(0x8a2a60,1,0x601a40));r.rotation.x=k*1.2;m.add(r);return r});SP.push({m,rings,b:23.8+i*.06,from:MEMS[i%6],h:V(2+(Math.random()-.5)*3.5,-.5+(Math.random()-.5)*4.5,(Math.random()-.5)*3),ph:Math.random()*9,p:V(0,0,0),sc:0})}
+// antibodies (Y shapes)
+const YM={M:M(0xffa23d,1,0x703000),G:M(0x3ad0ff,1,0x005070)},cylY=new THREE.CylinderGeometry(.045,.045,1,6);
+function makeY(ty){const g=new THREE.Group(),s=new THREE.Mesh(cylY,YM[ty]);s.scale.set(1,.55,1);s.position.y=.275;g.add(s);[-1,1].forEach(k=>{const p=new THREE.Group();p.position.y=.55;p.rotation.z=k*.62;const a=new THREE.Mesh(cylY,YM[ty]);a.scale.set(1,.42,1);a.position.y=.21;p.add(a);g.add(p)});world.add(g);return g}
+const AB=[];function addAB(ty,sec,src,tg,bt){const g=makeY(ty);AB.push({ty,sec,src,tg,bt,dur:.9+Math.random()*.5,dir:rnd3(),g,k:AB.length})}
+let n=0;[...AGG('A').flatMap(a=>[a,a]),...Dag.flatMap(a=>[a,a,a,a,a])].forEach(a=>{addAB('M',0,n%16,a,14+n*.13);n++});
+n=0;[...AGG('C'),...AGG('B'),...Eag].flatMap(a=>[a,a,a]).forEach(a=>{addAB('G',0,n%16,a,16.2+n*.11);n++});
+n=0;AGG('S').flatMap(a=>[a,a,a]).forEach(a=>{addAB('G',1,n%12,a,24.6+n*.07);n++});
+const LB={b:label('Naive B cell (BCR)','#9fe8cc'),th:label('Helper T cell (CD4)','#b8c2ff'),pc:label('Plasma cell (antibody factory)','#ffa8dc'),mb:label('Memory B cell','#ffe08a'),ab:label('IgM / IgG antibodies','#9fe0ff'),ph:label('Phagocyte','#d8b8ff'),tc:label('Target tissue cell','#f0b090'),cm:label('Complement lysis','#f0d060')};
+/* ---------- events ---------- */
+const EV=[],E=(x,f)=>EV.push([x,f]);let shake=0;
+const cG=col(0x8ae04a),cO=col(0xff9a3d),cPk=col(0xff7ac8),cGo=col(0xffcc33),cCy=col(0x3ad0ff),cTe=col(0x37d6a0),cYl=col(0xffe14a),cPu=col(0xa06bd6),cCm=col(0xf0d060),cTo=col(0xb070ff);
+E(.3,()=>tone(110,1,'sine',.12,70));
+BA.forEach((b,i)=>{E(b.a,()=>{sClunk();burst(BP.clone().addScaledVector(b.d,1.7),cG,10,2,.5)});E(b.a+1.3,()=>{sGulp();burst(BP,cYl,12,2,.6)})});
+E(5,sDing);for(let k=0;k<8;k++)E(4.6+k*.22,()=>{burst(BP.clone().add(rnd3().multiplyScalar(1.5)),cYl,6,1.4,.6);sBlip(900+k*80)});
+E(7.3,sClunk);E(7.6,()=>{sDing();burst(thP,col(0x6a7dff),30,4,.9);shake=.4});
+E(8.5,()=>tone(300,.9,'sawtooth',.05,1000));
+for(let k=0;k<30;k++)E(8.5+k*.08,()=>{const d=rnd3().multiplyScalar(2);emit(thP.x,thP.y,thP.z,d.x,d.y,d.z,cO,1.2,k%2?o=>o.copy(BP):null,5)});
+CL.forEach((c,i)=>{E(c.b,()=>{burst(BP,cTe,20,3.4,.8);sBlip(520+i*10)});E(c.d,()=>{burst(c.p,c.fate=='P'?cPk:cGo,24,3.2,.9);if(c.fate=='P')tone(700+i*15,.15,'triangle',.07,1100);else sDing()})});
+for(let k=0;k<16;k++)E(10+k*.09,()=>{const a=AGL[(k*3)%16].p,c=CL[(k*5)%22];emit(a.x,a.y,a.z,0,0,0,cG,2.5,o=>o.copy(c.p),6);if(k%3==0)tone(1100,.05,'square',.03)});
+AB.forEach(a=>{E(a.bt,()=>{const s=a.sec?SP[a.src].p:PLS[a.src].p;burst(s,cPk,5,2,.4);if(a.k%4==0)sPew()});E(a.bt+a.dur,()=>{if(a.k%3==0){burst(a.tg.p,a.ty=='M'?cO:cCy,6,1.6,.4);tone(a.ty=='M'?330:520,.05,'square',.03)}})});
+E(16.4,()=>tone(250,.9,'sawtooth',.06,700));E(18,()=>tone(500,.7,'triangle',.07,300));E(17.9,sDing);
+for(let k=0;k<26;k++)E(17.2+k*.05,()=>{const a=Dag[k%4],p=a.p.clone().add(rnd3().multiplyScalar(3));emit(p.x,p.y,p.z,0,0,0,cCm,1.6,o=>o.copy(a.p),6)});
+Dag.forEach(a=>E(a.ly,()=>{burst(a.p,col(0xa0c060),50,6,1.4);burst(a.p,cCm,30,5,1.2);shake=.7;sThump()}));
+E(19.4,()=>tone(180,.8,'sine',.1,320));
+Eag.forEach(a=>E(a.eg,()=>{burst(a.p,cPu,24,3,.7);sGulp()}));
+E(21.6,()=>[784,988,1175].forEach((f,i)=>tone(f,.45,'sine',.07,null,i*.1)));
+E(23.5,()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,.5,'sine',.07,null,i*.08));MEMS.forEach(c=>burst(c.p,cGo,30,4,1));shake=.3});
+SP.forEach((s,i)=>E(s.b,()=>{burst(s.from.p,cGo,14,3,.6);sBlip(600+i*30)}));
+AGL.filter(a=>a.g=='S').forEach(a=>E(a.k,()=>{burst(a.p,cG,16,3,.7);tone(160+Math.random()*80,.12,'triangle',.06,80)}));
+function fire(a,b){EV.forEach(([x,f])=>{if(a<x&&x<=b)f()})}
+/* ---------- update (deterministic in t) ---------- */
+const V3g=col(0x777788);
+function agPos(a,t){const w=V(Math.sin(rt*.8+a.ph)*.5,Math.cos(rt*.7+a.ph)*.5,Math.sin(rt*.5+a.ph)*.4),b=a.home.clone().add(w),g=a.g;
+ if(g=='A')return lerpV(b,CA.clone().add(a.off),ss(15.8,17.4,t));
+ if(g=='B'){const p=lerpV(b,CB.clone().add(a.off),ss(17.4,18.8,t));p.y-=.8*ss(18.9,20.2,t);return p}
+ if(g=='D')return lerpV(b,CD.clone().add(V(a.off.x*1.1,a.off.y*1.1,0)),ss(14,15.4,t));
+ if(g=='C'){const d=fib(a.i,4).setZ(0).normalize().multiplyScalar(1.35),dock=TCp.clone().add(d),away=a.home.clone().add(V(-1.5,2.5,0));if(t<14.5)return b;if(t<17.4)return lerpV(b,dock,ss(14.5,15.5,t)).add(V(Math.sin(rt*20+a.i)*.04*ss(15.5,15.6,t),0,0));return lerpV(dock,away,ss(17.4,18.6,t))}
+ if(g=='E'){const p=b;return t<a.eg-.2?p:lerpV(p,phag.position,ss(a.eg-.2,a.eg+.4,t))}
+ return b}
+function update(){
+ // B cell
+ bc.position.copy(BP);wob(bc,0,.05,1);const apc=ss(5,6.5,t);bc.material.emissive.setRGB(.03+.15*apc*(.6+.4*Math.sin(rt*4)),.19+.1*apc,.12+.1*apc);
+ bcr.forEach((g,k)=>g.scale.setScalar(.001+ss(0,.5+k*.03,t)*(1-.0)));
+ mhc.forEach((g,k)=>g.scale.setScalar(.001+ss(4.8+k*.1,5.4+k*.1,t)*(1-ss(23,23.1,t)*0)));
+ frag.forEach(f=>{const s=ss(3.6,4.2,t)*(1-ss(5,5.6,t));f.f.scale.setScalar(.001+.06*s);f.f.position.set(f.p.x+Math.sin(rt*3+f.ph)*.1,f.p.y+Math.cos(rt*2+f.ph)*.1,f.p.z)});
+ BA.forEach(b=>{const site=BP.clone().addScaledVector(b.d,1.75),inn=BP.clone().addScaledVector(b.d,.4);let p;if(t<b.a)p=lerpV(b.s,site,ss(b.a-1.4,b.a,t));else p=lerpV(site,inn,ss(b.a+.3,b.a+1.3,t));b.m.position.copy(p).add(V(Math.sin(rt*3+b.a)*.1*(t<b.a?1:0),0,0));
+  b.m.scale.setScalar(.001+.3*ss(0,.5,t)*(1-ss(b.a+.9,b.a+1.4,t))*(t<b.a+1.5?1:0));b.m.rotation.x=rt});
+ // TH
+ const hb=V(-3.9,.9,0);thP.copy(lerpV(V(3.8,4.8,0),hb,ss(5.8,7.4,t)));if(t<5.8)thP.add(V(Math.sin(rt*1.2)*.4,Math.cos(rt*1.5)*.3,0));th0.position.copy(thP);wob(th0,1,.05,1+.25*Math.exp(-Math.pow((t-7.6)/.2,2)));
+ thS.forEach((g,k)=>g.scale.setScalar(.001+ss(6.6+k*.05,7.2+k*.05,t)));const act=ss(7.5,8,t);th0.material.emissive.setRGB(.08+.1*act*(.6+.4*Math.sin(rt*5)),.1+.2*act,.33+.45*act);
+ // antigens
+ AGL.forEach(a=>{const g=a.g;let sc=g=='S'?ss(23.5,23.9,t):ss(0,.6,t);a.p.copy(agPos(a,t));
+  if(g=='D'){sc*=(1+.35*ss(17.8,a.ly,t))*(t<a.ly?1:0);a.pores.forEach((q,j)=>q.scale.setScalar(.001+.55*ob((t-(17.6+j*.15))/.4)));a.m.rotation.y=rt*.3}
+  if(g=='E'){sc*=1-ss(a.eg+.2,a.eg+.6,t)}if(g=='S')sc*=1-ss(a.k,a.k+.15,t);
+  if(g=='B'){const br=ss(18.5,19.5,t);a.m.material.color.setHex(0x8ae04a).lerp(col(0x7a5a3a),br)}
+  a.sc=sc;a.m.visible=sc>.02;a.m.position.copy(a.p);a.m.scale.setScalar(.001+a.r*sc*(g=='D'||g=='A'?1+.04*Math.sin(rt*6+a.ph):1));if(g!='D')a.m.rotation.x=rt*.5});
+ tcell.userData.r=1;wob(tcell,3,.04,1);const dm=ss(14.8,15.5,t)*(1-ss(17.4,18,t));tcell.material.emissive.setRGB(.12+.5*dm*(.5+.5*Math.sin(rt*18)),.06,.03);
+ // phagocyte
+ const pv=t>19.4&&t<22.8;phag.visible=pv;if(pv){const p=t<21.8?lerpV(PH0,PHP,ss(19.4,20.2,t)):lerpV(PHP,PH0,ss(21.8,22.7,t));phag.position.copy(p);wob(phag,4,.06+.1*Math.exp(-Math.pow((t-20.7)%.35,2)*30),1)}
+ // clones
+ CL.forEach((c,i)=>{const u=(t-c.b)/.9;c.m.visible=u>0;if(u<=0)return;const wander=c.h.clone().add(V(Math.sin(rt*1.3+c.ph)*.3,Math.cos(rt*1.1+c.ph)*.3,Math.sin(rt*.9+c.ph)*.3));let tgp=wander;
+  if(c.fate=='M'){const orb=V(-3.4+Math.cos(rt*.5+c.ph)*2.6,-3.7+Math.sin(rt*.8+c.ph)*1,Math.sin(rt*.4+c.ph)*1.2);tgp=lerpV(wander,orb,ss(12.5,14,t))}
+  c.p.copy(u<1?lerpV(BP,tgp,ob(u)):tgp);c.m.position.copy(c.p);
+  const k=ss(c.d,c.d+.6,t),tgc=c.fate=='P'?0xff7ac8:0xffcc33,tge=c.fate=='P'?0x601a40:0x553a00;c.m.material.color.setHex(0x37d6a0).lerp(col(tgc),k);c.m.material.emissive.setHex(0x08301f).lerp(col(tge),k);
+  let sc=ob(u)*(c.fate=='P'?.55+.2*k:.5);if(c.fate=='P')sc*=1-ss(21,22.5,t);else{sc*=1+.12*Math.sin(rt*3+c.ph);const f=Math.exp(-Math.pow((t-23.5)/.3,2));c.m.material.emissive.setHex(0x553a00).multiplyScalar(1+(ss(21,22,t)*1.2+f*2))}
+  c.m.userData.r=Math.max(.001,sc);wob(c.m,c.ph,.06,1);c.rings.forEach((r,j)=>{r.visible=k>.5;r.rotation.y=rt*2+j})});
+ SP.forEach(s=>{const u=(t-s.b)/.9,v=u>0&&t<27.8;s.m.visible=v;if(!v)return;const w=s.h.clone().add(V(Math.sin(rt*1.3+s.ph)*.3,Math.cos(rt*1.1+s.ph)*.3,0));s.p.copy(lerpV(s.from.p,w,ob(u)));s.m.position.copy(s.p);s.m.userData.r=Math.max(.001,.7*ob(u)*(1-ss(27,27.8,t)));wob(s.m,s.ph,.06,1);s.rings.forEach((r,j)=>r.rotation.y=rt*2+j)});
+ // antibodies
+ AB.forEach(a=>{const u=(t-a.bt)/a.dur,tg=a.tg,v=u>0&&tg.sc>.05;a.g.visible=v;if(!v)return;const src=a.sec?SP[a.src]:PLS[a.src],uu=cl(u,0,1),end=tg.p.clone().addScaledVector(a.dir,tg.r*tg.sc*1.08+.02),p=lerpV(src.p,end,uu*uu*(3-2*uu));p.y+=Math.sin(Math.PI*uu)*1.1;
+  a.g.position.copy(p);a.g.quaternion.setFromUnitVectors(UP,uu<1?end.clone().sub(src.p).normalize():a.dir);a.g.scale.setScalar((a.ty=='M'?1.5:1)*.75*ob(u*4))});
+ const on=$('lbl').checked;
+ LB.b.visible=on;LB.b.position.copy(BP).add(V(0,2.4,0));LB.th.visible=on&&t<14;LB.th.position.copy(thP).add(V(0,1.6,0));
+ LB.pc.visible=on&&t>12.5&&t<22;LB.pc.position.copy(PLS[2].p).add(V(0,1.2,0));LB.mb.visible=on&&t>13;LB.mb.position.copy(MEMS[0].p).add(V(0,.9,0));
+ LB.ab.visible=on&&t>16&&t<19.5;LB.ab.position.copy(CA).add(V(0,1.9,0));LB.ph.visible=on&&phag.visible;LB.ph.position.copy(phag.position).add(V(0,2,0));
+ LB.tc.visible=on&&t>12;LB.tc.position.copy(TCp).add(V(0,1.7,0));LB.cm.visible=on&&t>17.5&&t<19.6;LB.cm.position.copy(CD).add(V(0,1.9,0));
+ pl1.intensity=1.1+.5*Math.sin(rt*1.3)}
+let userY=0,drag=false,px=0,py=0,uX=0;cv.onpointerdown=e=>{drag=true;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=false;
+cv.onpointermove=e=>{if(!drag)return;userY+=(e.clientX-px)*.008;uX=cl(uX+(e.clientY-py)*.005,-.5,.6);px=e.clientX;py=e.clientY};
+let zoom=21;cv.addEventListener('wheel',e=>{e.preventDefault();zoom=cl(zoom+e.deltaY*.014,10,32)},{passive:false});
+const gr=$('gr'),gx=gr.getContext('2d');
+function fit(){const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(2,devicePixelRatio);renderer.setPixelRatio(r);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();gr.width=gr.clientWidth*r;gr.height=gr.clientHeight*r}
+new ResizeObserver(fit).observe(cv);fit();window.addEventListener('resize',fit);
+/* graph */
+const PL=40,PR=12,PT=24,PB=34;
+function drawGraph(){const r=gr.width/gr.clientWidth,W=gr.width,H=gr.height,L=PL*r,R=W-PR*r,Tp=PT*r,Bt=H-PB*r,X=x=>L+x/T*(R-L),Y=v=>Bt-v/1.5*(Bt-Tp);gx.clearRect(0,0,W,H);gx.font=`${11*r}px system-ui`;
+ const cols=['#1a2a44','#1f2a40','#2a2540','#1b2a50','#1f3a38','#3a2a3a','#3a2030','#3a2a18','#18303a','#3a3318','#14354a'];
+ PH.forEach((p,i)=>{gx.fillStyle=cols[i];gx.globalAlpha=.7;gx.fillRect(X(p[0]),Tp,X(Math.min(T,p[1]))-X(p[0]),Bt-Tp);gx.globalAlpha=1});
+ gx.textAlign='center';gx.fillStyle='#9fe0ff';gx.fillText('Primary response',X(11.5),Tp-8*r);gx.fillStyle='#ffe08a';gx.fillText('Secondary',X(25.7),Tp-8*r);
+ gx.strokeStyle='#243350';gx.fillStyle='#9fb0cc';gx.textAlign='right';gx.lineWidth=r;[0,.5,1,1.5].forEach(v=>{const y=Y(v);gx.beginPath();gx.moveTo(L,y);gx.lineTo(R,y);gx.stroke();gx.fillText(v,L-5*r,y+4*r)});
+ gx.textAlign='center';gx.fillText('Time (schematic)',(L+R)/2,H-5*r);[0,5,10,15,20,25].forEach(x=>gx.fillText(x,X(x),Bt+14*r));
+ [[AG,'#8ae04a'],[BC,'#37d6a0'],[PC,'#ff7ac8'],[IGM,'#ffa23d'],[IGG,'#3ad0ff'],[MB,'#ffcc33']].forEach(([f,c])=>{gx.beginPath();for(let i=0;i<=320;i++){const x=i/320*T;i?gx.lineTo(X(x),Y(f(x))):gx.moveTo(X(x),Y(f(x)))}gx.strokeStyle=c+'55';gx.lineWidth=2*r;gx.stroke();
+  gx.beginPath();for(let i=0;i<=320;i++){const x=Math.min(t,i/320*T);i?gx.lineTo(X(x),Y(f(x))):gx.moveTo(X(x),Y(f(x)))}gx.strokeStyle=c;gx.lineWidth=3*r;gx.stroke();gx.fillStyle=c;gx.beginPath();gx.arc(X(t),Y(f(t)),5*r,0,7);gx.fill()});
+ gx.strokeStyle='#ffffff44';gx.beginPath();gx.moveTo(X(t),Tp);gx.lineTo(X(t),Bt);gx.stroke()}
+let gd=false;const gt=e=>{const rc=gr.getBoundingClientRect();t=cl((e.clientX-rc.left-PL)/(rc.width-PL-PR)*T,0,T);sync()};
+gr.onpointerdown=e=>{gd=true;gr.setPointerCapture(e.pointerId);gt(e)};gr.onpointermove=e=>gd&&gt(e);gr.onpointerup=()=>gd=false;
+/* loop */
+function frame(now){dr=Math.min(.05,(now-last)/1000);last=now;rt=now/1000;const dt=playing?dr*speed:0;
+ if(playing){const a=t;t+=dt;if(t>=T){if(loop){t=0}else{t=T;playing=false;$('play').textContent='▶ Play'}}else fire(a,t);$('scrub').value=t}
+ update();stepParticles(dr*(playing?speed:.15));
+ const auto=$('auto').checked;world.rotation.y=-.18+userY+(auto?.28*Math.sin(rt*.25):0);world.rotation.x=.1+uX+(auto?.05*Math.sin(rt*.31):0);
+ const z=zoom-(auto?1.5*ss(15,18,t)*(1-ss(21,22,t))+1*ss(23.5,24.5,t):0);shake*=1-Math.min(1,dr*3);cam.position.set(.5+Math.sin(rt*60)*shake*.25,.5+Math.cos(rt*53)*shake*.25,z);
+ dust.rotation.y=rt*.02;
+ const p=phase(t);$('ph').textContent=p[2];$('cap').textContent=p[4];$('st').textContent='Antigen '+Math.round(AG(t)*100)+'%  ·  Plasma '+Math.round(PC(t)*100)+'%  ·  IgM '+Math.round(IGM(t)*100)+'%  ·  IgG '+Math.round(IGG(t)*100)+'%';
+ const on=HL[p[3]]||[];cards.forEach((c,i)=>c.classList.toggle('on',on.includes(i+1)));
+ renderer.render(scene,cam);drawGraph();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
