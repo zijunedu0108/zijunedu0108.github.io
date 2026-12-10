@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cell-Mediated Immune Response – Interactive 3D Explainer</title>
+<link rel="icon" type="image/png" href="zijunlogo.png">
+<link rel="apple-touch-icon" href="zijunlogo.png">
+<style>
+:root{--bg:#0b1220;--panel:#121b2e;--line:#243350;--tx:#e6edf7;--mut:#9fb0cc;--ac:#ff5a6e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+header img{width:44px;height:44px;border-radius:10px;object-fit:contain}
+h1{font-size:20px;margin:0}header p{margin:0;color:var(--mut);font-size:13px}
+main{max-width:1280px;margin:0 auto;padding:18px}
+.grid{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.wrap{position:relative}
+#c3d,#gr{width:100%;display:block;border-radius:10px;background:radial-gradient(ellipse at 50% 40%,#1a1030,#080c18)}
+#c3d{height:580px;touch-action:none}#gr{height:400px;cursor:crosshair}
+.hud{position:absolute;left:10px;bottom:10px;max-width:52%;background:#0a1020d0;border-radius:10px;padding:8px 12px;pointer-events:none;font-size:13px}
+.hud .t{font-weight:700;color:#ff8fa0;font-size:16px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+button{background:#1b2742;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 13px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--ac)}.chip{font-size:12px;padding:5px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+label{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:8px}
+input[type=range]{accent-color:var(--ac)}#scrub{width:220px}
+h3{margin:22px 0 10px;font-size:17px}
+.pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+.pt{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 46px;position:relative;cursor:pointer;font-size:14px;transition:.2s}
+.pt span{position:absolute;left:10px;top:9px;width:26px;height:26px;border-radius:50%;background:#1b2742;display:grid;place-items:center;font-size:12px;color:var(--ac)}
+.pt.on{border-color:var(--ac);background:#3a1c26;box-shadow:0 0 0 1px var(--ac) inset}
+.pt.on span{background:var(--ac);color:#2a0810}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <img src="zijunlogo.png" alt="Zijun logo" onerror="this.style.display='none'">
+  <div><h1>Explain cell-mediated immune responses <small style="color:var(--mut);font-weight:400">[12m]</small></h1>
+  <p>Dynamic 3D immune-cell animation + population graph + sound. Drag to rotate, scroll to zoom.</p></div>
+</header>
+<main>
+  <div class="ctl">
+    <button id="play">⏸ Pause</button>
+    <button id="restart">⟲ Restart</button>
+    <label>Speed <input id="spd" type="range" min="0.1" max="3" step="0.1" value="1"><b id="spdv">1.0×</b></label>
+    <label>Time <input id="scrub" type="range" min="0" max="26" step="0.01" value="0"></label>
+    <label><input id="loop" type="checkbox" checked> Loop</label>
+    <label><input id="auto" type="checkbox" checked> Cinematic camera</label>
+    <label><input id="lbl" type="checkbox" checked> Labels</label>
+    <button id="snd">🔇 Sound: off</button>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h2>3D model: macrophage → helper T → cytotoxic T → lysis → memory</h2>
+      <div class="wrap"><canvas id="c3d"></canvas>
+        <div class="hud"><div class="t" id="ph"></div><div id="cap"></div><div id="st" style="color:#9fe0ff;margin-top:4px"></div></div></div>
+      <div class="legend">
+        <span><i style="background:#66e05a"></i>Antigen / pathogen</span><span><i style="background:#a06bd6"></i>Macrophage (APC)</span><span><i style="background:#4aa8ff"></i>Helper T (TH, CD4)</span>
+        <span><i style="background:#ff4a4a"></i>Cytotoxic T (TC, CD8)</span><span><i style="background:#3ddcc0"></i>Treg</span><span><i style="background:#ffcc33"></i>Memory T</span>
+        <span><i style="background:#d8ff5a"></i>IL-1</span><span><i style="background:#ff9a3d"></i>IL-2</span><span><i style="background:#fff4b0"></i>Perforin</span><span><i style="background:#3ad0ff"></i>Water / ions</span>
+      </div>
+    </div>
+    <div class="card"><h2>Cell numbers vs time</h2><canvas id="gr"></canvas>
+      <div class="legend"><span><i style="background:#66e05a"></i>Antigen load</span><span><i style="background:#4aa8ff"></i>TH</span><span><i style="background:#ff4a4a"></i>TC</span><span><i style="background:#3ddcc0"></i>Treg</span><span><i style="background:#ffcc33"></i>Memory</span><span>Relative numbers. Notice the faster, stronger TC peak in the secondary response. Click/drag to scrub.</span></div></div>
+  </div>
+  <h3>Mark-scheme points <small style="color:var(--mut);font-weight:400">(click a point to jump to that stage)</small></h3>
+  <div class="pts" id="pts"></div>
+</main>
+<footer>Zijun · Cell-mediated immunity explainer · Schematic model, not to scale</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),T=26,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+const ob=x=>{x=cl(x,0,1);const c=1.70158,d=c+1;return 1+d*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const AG=t=>ss(.5,3.5,t)-ss(16,20.8,t)+.6*ss(23,23.4,t)-.6*ss(24.2,25.4,t),
+ TH=t=>ss(8.5,11.5,t)*(1-.7*ss(21,23,t)),TC=t=>ss(10,15,t)*(1-ss(20,23,t))+1.4*ss(23.2,24.3,t)*(1-ss(24.8,26,t)),
+ TR=t=>.5*ss(14,21,t)+.4*ss(21,23,t),MM=t=>.5*ss(12,21,t)+.2*ss(24,26,t);
+const PH=[[0,1.5,'Infection: foreign antigens appear','inf','Cell-mediated immunity relies on activated T lymphocytes that directly lyse infected cells, tumour cells and grafts.'],
+[1.5,4,'Macrophage engulfs & processes antigen','eng','Antigens are engulfed and cut into peptide fragments by enzymes.'],
+[4,6,'Antigen–MHC II complexes → antigen-presenting cell (APC)','mhc2','Fragments bind class II MHC proteins and are displayed on the macrophage membrane.'],
+[6,8.5,'IL-1 activates helper T cell (CD4 binds MHC II)','il1','The APC secretes IL-1; the TH cell’s CD4 and antigen receptor bind the antigen–MHC II complex.'],
+[8.5,11,'IL-2 → clonal expansion','clone','Activated TH cells secrete IL-2: clones of TH, TC, Treg and memory T cells.'],
+[11,12.5,'Infected cells display antigen on MHC I','mhc1','Infected body cells present peptide fragments on class I MHC proteins.'],
+[12.5,14.5,'TC (CD8) binds MHC I–antigen → activated','tcbind','Complementary CD8 and antigen receptors bind the class I MHC–antigen complex.'],
+[14.5,16,'APC & TH boost TC with IL-2','il2b','APCs engulf infected cells, display antigen on MHC II and secrete IL-2; TH release IL-2 to stimulate TC further.'],
+[16,18.5,'Perforin forms lesions in the target membrane','perf','Activated TC cells discharge perforin; pores appear in the infected / tumour cell membrane.'],
+[18.5,21,'Water & ions rush in → lysis; TC detaches','lyse','The cell swells and lyses; the TC cell detaches and attacks other infected cells.'],
+[21,23,'Treg cells suppress lymphocytes','treg','After the infection is eliminated, Treg cells switch off other lymphocytes to keep the immune system in control.'],
+[23,26.01,'Memory T cells → faster, stronger secondary response','mem','Long-lived memory T cells rapidly respond when the same antigen returns.']];
+const phase=t=>PH.find(p=>t<p[1])||PH[PH.length-1];
+const HL={inf:[1],eng:[2],mhc2:[3],il1:[4],clone:[5],mhc1:[6],tcbind:[7],il2b:[8],perf:[9],lyse:[10,1],treg:[11],mem:[12]};
+let t=0,playing=true,speed=1,loop=true,last=performance.now(),dr=0,rt=0;
+[['Infection',0],['Macrophage',1.5],['APC',4],['IL-1 / TH',6],['Clonal expansion',8.5],['MHC I',11],['TC binds',12.5],['Perforin',16],['Lysis',18.5],['Treg',21],['Memory',23]].forEach(([l,s])=>{const b=document.createElement('button');b.className='chip';b.textContent=l;b.onclick=()=>{t=s+.02;sync()};$('chips').appendChild(b)});
+const POINTS=[
+["Cell-mediated immune response depends mainly on activated T lymphocytes that directly lyse infected body cells, tumour cells, and foreign graft tissue",'inf'],
+["During an infection, macrophages encounter and engulf the foreign antigens, cutting and processing them into peptide fragments using enzymes",'eng'],
+["The antigen fragments bind to class II MHC proteins on the macrophage membrane to form antigen-MHC protein complexes, turning the macrophage into an antigen-presenting cell (APC)",'mhc2'],
+["The APC secretes interleukin-1 (IL-1), which activates helper T cells whose CD4 receptors and specific antigen receptors bind to the antigen-MHC class II complex",'il1'],
+["Activated TH cells secrete IL-2, stimulating clonal expansion and differentiation of activated T cells into TH, TC, Treg, and memory T cells",'clone'],
+["Meanwhile, infected cells present the foreign peptide fragment on class I MHC proteins, forming antigen-MHC protein complexes on their surface",'mhc1'],
+["Inactivated TC cells with complementary CD8 receptors and specific antigen receptors are attached to and bind to the class I MHC-antigen complex, activating the TC cells",'tcbind'],
+["APCs also engulf infected cells to display antigens on class II MHC and secrete IL-2 to activate more TH cells, which release IL-2 to stimulate TC cells further",'il2b'],
+["Activated TC cells discharge perforin, which forms lesions in the plasma membrane of the infected/tumour cell",'perf'],
+["Water and ions rush into the target cell through the lesions, causing the infected cell to lyse, after which the TC cell detaches to attack other infected cells",'lyse'],
+["Treg cells suppress the activities of other lymphocytes once the infection is eliminated to maintain control of the immune system",'treg'],
+["Memory T cells remain long-lived in the body and rapidly activate a faster, stronger secondary immune response if the same antigen invades again",'mem']];
+const cards=POINTS.map(([x,k],i)=>{const e=document.createElement('div');e.className='pt';e.innerHTML=`<span>${i+1}</span>${x}`;e.onclick=()=>{t=PH.find(p=>p[3]==k)[0]+.05;sync()};$('pts').appendChild(e);return e});
+function sync(){$('scrub').value=t}
+$('play').onclick=()=>{playing=!playing;if(playing&&t>=T)t=0;$('play').textContent=playing?'⏸ Pause':'▶ Play'};
+$('restart').onclick=()=>{t=0;playing=true;$('play').textContent='⏸ Pause'};
+$('spd').oninput=e=>{speed=+e.target.value;$('spdv').textContent=speed.toFixed(1)+'×'};
+$('scrub').oninput=e=>t=+e.target.value;$('loop').onchange=e=>loop=e.target.checked;
+/* ---------- sound ---------- */
+let AC=null,snd=false;
+$('snd').onclick=()=>{snd=!snd;if(snd&&!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(snd&&AC.resume)AC.resume();$('snd').textContent=snd?'🔊 Sound: on':'🔇 Sound: off';if(snd)tone(660,.12,'sine',.1)};
+function tone(f,d=.15,type='sine',v=.12,f2=null,dl=0){if(!snd||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+dl;o.type=type;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);
+ g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.008);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d+.05)}
+const sGulp=()=>tone(220,.18,'sine',.2,520),sDing=()=>{tone(784,.4,'sine',.1);tone(1175,.5,'sine',.08,null,.12)},sBlip=f=>tone(f,.08,'sine',.07,f*1.5),sThump=()=>{tone(90,.45,'sine',.35,38);for(let i=0;i<6;i++)tone(400+Math.random()*900,.1,'sine',.08,150,i*.04)},
+ sClunk=()=>tone(180,.15,'square',.08,90),sZap=()=>tone(1900,.14,'sawtooth',.035,500);
+/* ---------- 3D setup ---------- */
+const cv=$('c3d'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);
+const CAM0=new THREE.Vector3(.5,.5,21);cam.position.copy(CAM0);cam.lookAt(.5,.3,0);
+scene.add(new THREE.AmbientLight(0x8890b0,.9));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(4,8,8);scene.add(dl);
+const pl1=new THREE.PointLight(0xff4a6e,1.2,30);pl1.position.set(8,4,6);scene.add(pl1);const pl2=new THREE.PointLight(0x4aa8ff,1.2,30);pl2.position.set(-8,-3,6);scene.add(pl2);
+const world=new THREE.Group();world.rotation.set(.1,-.18,0);scene.add(world);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),Z=V(0,0,1),col=h=>new THREE.Color(h);
+const M=(c,o,e)=>new THREE.MeshPhongMaterial({color:c,transparent:o!=null&&o<1,opacity:o==null?1:o,emissive:e||0,shininess:70});
+const SPH=new THREE.SphereGeometry(1,24,18),CYL=new THREE.CylinderGeometry(.045,.045,1,6),ICO=new THREE.IcosahedronGeometry(1,1);
+function cell(r,c,o,e){const m=new THREE.Mesh(SPH,M(c,o,e));m.userData.r=r;m.scale.setScalar(r);world.add(m);return m}
+function wob(m,ph,a,k){const r=m.userData.r*(k||1);m.scale.set(r*(1+a*Math.sin(rt*3+ph)),r*(1+a*Math.cos(rt*2.6+ph)),r*(1+a*Math.sin(rt*2.2+ph*2)))}
+function studs(par,n,c,tip,len){const arr=[];for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*2.399963,d=V(Math.cos(a)*r,y,Math.sin(a)*r),g=new THREE.Group(),s=new THREE.Mesh(CYL,M(c));s.scale.set(1,len,1);s.position.y=len/2;g.add(s);
+ const tp=new THREE.Mesh(SPH,M(tip,1,tip));tp.scale.setScalar(.1);tp.position.y=len+.05;g.add(tp);g.position.copy(d);g.quaternion.setFromUnitVectors(UP,d);par.add(g);arr.push(g)}return arr}
+function label(txt,c){const k=document.createElement('canvas');k.width=340;k.height=64;const g=k.getContext('2d');g.fillStyle='rgba(10,16,30,.8)';g.fillRect(0,8,340,48);g.font='bold 23px sans-serif';g.textAlign='center';g.fillStyle=c;g.fillText(txt,170,42);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),depthTest:false,transparent:true}));s.scale.set(3.4,.64,1);world.add(s);return s}
+/* ---------- particles (glowing points) ---------- */
+const NP=3200,pp=new Float32Array(NP*3),pv=new Float32Array(NP*3),pc=new Float32Array(NP*3),po=new Float32Array(NP*3),pl=new Float32Array(NP),pm=new Float32Array(NP),pg=new Array(NP),psp=new Float32Array(NP);let pi=0;
+const gtex=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.35,'#fffa');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(k)})();
+const pgeo=new THREE.BufferGeometry();pgeo.setAttribute('position',new THREE.BufferAttribute(po,3));const pcol=new Float32Array(NP*3);pgeo.setAttribute('color',new THREE.BufferAttribute(pcol,3));
+const pts=new THREE.Points(pgeo,new THREE.PointsMaterial({size:.42,map:gtex,vertexColors:true,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));pts.frustumCulled=false;world.add(pts);
+for(let i=0;i<NP;i++)pp[i*3+2]=999;
+function emit(x,y,z,vx,vy,vz,c,life,g,sp){const i=pi;pi=(pi+1)%NP;pp[i*3]=x;pp[i*3+1]=y;pp[i*3+2]=z;pv[i*3]=vx;pv[i*3+1]=vy;pv[i*3+2]=vz;pc[i*3]=c.r;pc[i*3+1]=c.g;pc[i*3+2]=c.b;pl[i]=pm[i]=life;pg[i]=g||null;psp[i]=sp||0}
+function rnd3(){const a=Math.random()*6.283,b=Math.random()*2-1,r=Math.sqrt(1-b*b);return V(Math.cos(a)*r,b,Math.sin(a)*r)}
+function burst(p,c,n,sp,life){for(let i=0;i<n;i++){const d=rnd3(),k=sp*(.3+Math.random());emit(p.x,p.y,p.z,d.x*k,d.y*k,d.z*k,c,life*(.6+Math.random()*.6))}}
+const tmp=V(0,0,0);
+function stepParticles(dt){for(let i=0;i<NP;i++){if(pl[i]<=0){po[i*3+2]=999;pcol[i*3]=pcol[i*3+1]=pcol[i*3+2]=0;continue}
+  pl[i]-=dt;const g=pg[i],k=i*3;if(g){g(tmp);const dx=tmp.x-pp[k],dy=tmp.y-pp[k+1],dz=tmp.z-pp[k+2],d=Math.hypot(dx,dy,dz)||1;if(d<.4){pl[i]=0;continue}const s=psp[i],w=Math.min(1,dt*7);pv[k]+=(dx/d*s-pv[k])*w;pv[k+1]+=(dy/d*s-pv[k+1])*w;pv[k+2]+=(dz/d*s-pv[k+2])*w}
+  else{const dm=1-1.3*dt;pv[k]*=dm;pv[k+1]*=dm;pv[k+2]*=dm}
+  pp[k]+=pv[k]*dt;pp[k+1]+=pv[k+1]*dt;pp[k+2]+=pv[k+2]*dt;const f=Math.min(1,pl[i]/pm[i]*2);po[k]=pp[k];po[k+1]=pp[k+1];po[k+2]=pp[k+2];pcol[k]=pc[k]*f;pcol[k+1]=pc[k+1]*f;pcol[k+2]=pc[k+2]*f}
+ pgeo.attributes.position.needsUpdate=true;pgeo.attributes.color.needsUpdate=true}
+// ambient dust
+const DN=160,dgeo=new THREE.BufferGeometry(),dp=new Float32Array(DN*3),dph=[];for(let i=0;i<DN;i++){dp[i*3]=(Math.random()-.5)*26;dp[i*3+1]=(Math.random()-.5)*14;dp[i*3+2]=(Math.random()-.5)*8-3;dph.push(Math.random()*9)}
+dgeo.setAttribute('position',new THREE.BufferAttribute(dp.slice(),3));const dust=new THREE.Points(dgeo,new THREE.PointsMaterial({size:.12,map:gtex,color:0x8a7fd0,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.6}));world.add(dust);
+/* ---------- actors ---------- */
+const MPP=V(-5.5,-.5,0),mp=cell(1.6,0xa06bd6,.6,0x000000),nuc=new THREE.Mesh(SPH,M(0x5a3a8a));nuc.scale.setScalar(.42);nuc.position.set(.1,-.1,0);mp.add(nuc);
+const mpS=studs(mp,16,0xc9a8ff,0x66e05a,.22);
+const frag=[];for(let i=0;i<10;i++){const f=new THREE.Mesh(SPH,M(0x66e05a,1,0x66e05a));f.scale.setScalar(.07);mp.add(f);frag.push({f,p:rnd3().multiplyScalar(.2+Math.random()*.4),ph:Math.random()*9})}
+const thP=V(3.6,4.6,0),th0=cell(.95,0x4aa8ff,.9,0x0a2a55);const thS=studs(th0,8,0x8cc8ff,0x4aa8ff,.25);
+const IC=[{p:V(6,-2.2,0),r:1.4,n:V(-.85,.5,.15),ps:16,sp:.3,ws:18.3,ly:19.6},{p:V(7.2,1.8,-1),r:1.3,n:V(-.9,-.3,.3),ps:16.4,sp:.3,ws:18.9,ly:20.2},{p:V(3.8,-4.4,1),r:1.2,n:V(-.7,.6,.3),ps:20.35,sp:.08,ws:20.7,ly:21.2}];
+IC.forEach((c,k)=>{c.n.normalize();c.m=cell(c.r,0x8aa04a,.75,0x1a2208);for(let i=0;i<7;i++){const v=new THREE.Mesh(ICO,M(0x66e05a,1,0x2a8a2a));v.scale.setScalar(.09);v.position.copy(rnd3().multiplyScalar(.5));c.m.add(v)}
+ c.st=studs(c.m,14,0xd0e090,0x66e05a,.22);c.pores=[];c.pw=[];for(let j=0;j<6;j++){const n=c.n.clone().add(rnd3().multiplyScalar(.7)).normalize(),g=new THREE.Group(),tor=new THREE.Mesh(new THREE.TorusGeometry(.13,.045,8,14),M(0x2a0a0a,1,0x550000)),dk=new THREE.Mesh(new THREE.CircleGeometry(.12,12),new THREE.MeshBasicMaterial({color:0x000000}));g.add(tor,dk);g.position.copy(n).multiplyScalar(1.02);g.quaternion.setFromUnitVectors(Z,n);g.scale.setScalar(.01);c.m.add(g);c.pores.push(g);c.pw.push(c.p.clone().addScaledVector(n,c.r))}});
+// pathogens
+const PA=[];for(let i=0;i<14;i++){const s=V(-2.5+Math.random()*4,-4.5+Math.random()*9,(Math.random()-.5)*3),d=s.clone().sub(MPP).normalize(),m=new THREE.Mesh(ICO,M(0x66e05a,1,0x2a8a2a));world.add(m);PA.push({m,s,e:MPP.clone().addScaledVector(d,1.65),a:1.9+i*.13})}
+// clones
+const types={tc:{n:8,c:0xff4a4a,r:.6,e:0x550a0a},th:{n:6,c:0x4aa8ff,r:.55,e:0x0a2a55},treg:{n:4,c:0x3ddcc0,r:.5,e:0x0a4a3e},mem:{n:4,c:0xffcc33,r:.5,e:0x553a00}},cyc=['tc','th','tc','mem','treg','th'],left={tc:8,th:6,treg:4,mem:4},CL=[];
+for(let n=0,i=0;n<22;i++){const ty=cyc[i%6];if(left[ty]>0){left[ty]--;const d=types[ty],m=cell(d.r,d.c,.95,d.e);m.userData.base=new THREE.Color(d.c);m.userData.be=new THREE.Color(d.e);const h=V(.4+(Math.random()-.5)*4,2.2+(Math.random()-.5)*3.6,(Math.random()-.5)*3);CL.push({ty,m,b:8.8+n*.11,h,ph:Math.random()*9,r:d.r,p:V(0,0,0)});n++}}
+const byT=ty=>CL.filter(c=>c.ty==ty),TCS=byT('tc'),THS=byT('th'),TRS=byT('treg'),MMS=byT('mem'),tcA=TCS[0],tcB=TCS[1];
+// secondary response
+const P2=[],S2=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(ICO,M(0x66e05a,1,0x2a8a2a));world.add(m);P2.push({m,p:V(3.5+Math.random()*5.5,-4+Math.random()*8,(Math.random()-.5)*3),k:24.35+i*.05,ph:Math.random()*9});
+ const s=cell(.5,0xff4a4a,.95,0x550a0a);S2.push({m:s,b:23.3+i*.05,from:MMS[i%4],tg:P2[i]})}
+const ghost=cell(.5,0x8aa04a,.6,0x1a2208);
+// labels
+const LB={mp:label('Macrophage → APC','#d8b8ff'),th:label('Helper T cell (CD4)','#9fd0ff'),ic:label('Infected body cell','#c8e090'),tc:label('Cytotoxic T cell (CD8)','#ff9a9a'),tr:label('Treg cell','#7ef0da'),mm:label('Memory T cell','#ffe08a')};
+const lerpV=(a,b,u)=>a.clone().lerp(b,u);
+function attPos(k,t){const c=IC[k];return c.p.clone().addScaledVector(c.n,c.r*(1+.35*ss(c.ws,c.ly,t))+.62)}
+const home=c=>c.h.clone().add(V(Math.sin(rt*1.3+c.ph)*.3,Math.cos(rt*1.1+c.ph)*.3,Math.sin(rt*.9+c.ph)*.3));
+function clonePos(c,t){const h=home(c);
+ if(c==tcA){const a0=attPos(0,t),a2=attPos(2,t);if(t<12.5)return h;if(t<14)return lerpV(h,a0,ss(12.5,14,t));if(t<19.8)return a0;if(t<20.35)return lerpV(a0,a2,ss(19.8,20.35,t));if(t<21.6)return a2;return lerpV(a2,h,ss(21.6,22.8,t))}
+ if(c==tcB){const a1=attPos(1,t);if(t<12.8)return h;if(t<14.3)return lerpV(h,a1,ss(12.8,14.3,t));if(t<20.5)return a1;return lerpV(a1,h,ss(20.5,21.6,t))}
+ return h}
+const gTH=o=>o.copy(thP),gA=o=>o.copy(tcA.p),gB=o=>o.copy(tcB.p),gMP=o=>o.copy(MPP);
+/* ---------- events (visual + sound) ---------- */
+const EV=[],E=(x,f)=>EV.push([x,f]);let shake=0;
+const cG=col(0x66e05a),cY=col(0xd8ff5a),cO=col(0xff9a3d),cR=col(0xff4a4a),cW=col(0xfff4b0),cC=col(0x3ad0ff),cT=col(0x6ff0d8),cB=col(0x4aa8ff),cGo=col(0xffcc33),cP=col(0xc9a8ff);
+E(.3,()=>tone(110,1,'sine',.12,70));
+PA.forEach(p=>E(p.a,()=>{burst(p.e,cG,12,2.6,.7);sGulp()}));
+E(4.2,sDing);for(let k=0;k<8;k++)E(4+k*.2,()=>{burst(MPP.clone().add(rnd3().multiplyScalar(1.7)),cP,6,1.5,.6);sBlip(900+k*80)});
+for(let k=0;k<20;k++)E(6+k*.08,()=>{const p=MPP.clone().add(rnd3().multiplyScalar(1.5));for(let i=0;i<2;i++)emit(p.x,p.y,p.z,Math.random()-.5,Math.random()-.5,Math.random()-.5,cY,2,gTH,5.5);if(k%3==0)sBlip(1200)});
+E(7.3,sClunk);E(7.6,()=>{sDing();burst(thP,cB,30,4,.9);shake=.4});
+E(8.5,()=>tone(300,.9,'sawtooth',.05,1000));
+for(let k=0;k<30;k++)E(8.5+k*.08,()=>{const d=rnd3().multiplyScalar(2.2);emit(thP.x,thP.y,thP.z,d.x,d.y,d.z,cO,1.4)});
+CL.forEach(c=>E(c.b,()=>{const p=c.p;burst(p,col(types[c.ty].c),22,3.4,.8);sBlip({tc:520,th:420,treg:660,mem:880}[c.ty]);}));
+IC.forEach((c,k)=>E(11.2+k*.25,()=>{burst(c.p,cG,24,3,.8);sBlip(1000+k*150)}));
+E(13.8,()=>{sClunk();burst(tcA.p,cR,24,3,.7)});E(14.1,()=>{sDing();burst(tcB.p,cR,24,3,.7)});
+E(14.6,()=>{sGulp();ghost.userData.on=1});
+for(let k=0;k<18;k++)E(14.6+k*.08,()=>{const g=k%2?gA:gB;emit(MPP.x,MPP.y+(Math.random()-.5)*2,MPP.z,Math.random()*3,Math.random()*3,Math.random(),cO,2,g,6);const h=THS[k%6].p;emit(h.x,h.y,h.z,0,1,0,cO,2,k%3?gA:gB,6);if(k%4==0)sBlip(700)});
+IC.forEach((c,k)=>{for(let j=0;j<6;j++){const tm=c.ps+j*c.sp;E(tm-.55,()=>{const tc=k==1?tcB:tcA;for(let i=0;i<4;i++)emit(tc.p.x,tc.p.y,tc.p.z,(Math.random()-.5)*2,(Math.random()-.5)*2,Math.random(),cW,1.4,o=>o.copy(c.pw[j]),8);sZap()});E(tm,()=>{burst(c.pw[j],cW,8,1.8,.4);tone(260,.1,'square',.05,120)})}
+ E(c.ly,()=>{burst(c.p,col(0xa0c060),70,6,1.5);burst(c.p,cC,40,5,1.3);burst(c.p,cW,20,7,1);shake=1;sThump()})});
+E(21.2,()=>tone(900,.9,'triangle',.08,260));
+for(let k=0;k<20;k++)E(21.2+k*.08,()=>{const a=TRS[k%4].p,b=(k%2?THS:TCS)[(k*3)%6].p;emit(a.x,a.y,a.z,0,0,0,cT,1.6,o=>o.copy(b),6)});
+E(23.2,()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,.5,'sine',.07,null,i*.08));MMS.forEach(c=>burst(c.p,cGo,30,4,1))});
+S2.forEach(s=>E(s.b,()=>{burst(s.from.p,cGo,14,3,.6);sBlip(600+Math.random()*300)}));
+P2.forEach(p=>E(p.k,()=>{burst(p.p,cG,16,3,.7);tone(160+Math.random()*80,.12,'triangle',.06,80)}));
+function fire(a,b){EV.forEach(([x,f])=>{if(a<x&&x<=b)f()})}
+/* ---------- update (deterministic in t) ---------- */
+function update(){
+ const sh=world.position;
+ // macrophage
+ let bump=0;PA.forEach(p=>{const x=(t-p.a)/.18;bump+=.1*Math.exp(-x*x)});mp.position.copy(MPP);wob(mp,0,.05+bump,1);
+ const apc=ss(5,6,t);mp.material.emissive.setRGB(.3*apc*(.6+.4*Math.sin(rt*4)),.05*apc,.35*apc);
+ mpS.forEach((g,k)=>g.scale.setScalar(.001+ss(4+k*.08,4.5+k*.08,t)));
+ frag.forEach(f=>{const s=ss(2.2,3,t)*(1-ss(4,4.6,t));f.f.scale.setScalar(.001+.07*s);f.f.position.set(f.p.x+Math.sin(rt*3+f.ph)*.1,f.p.y+Math.cos(rt*2+f.ph)*.1,f.p.z)});
+ PA.forEach(p=>{const u=ss(p.a-1.3,p.a,t),vis=ss(0,.5,t)*(1-ss(p.a,p.a+.2,t));p.m.position.copy(lerpV(p.s,p.e,u)).add(V(Math.sin(rt*2+p.a)*.15*(1-u),Math.cos(rt*2.2+p.a)*.15*(1-u),0));p.m.scale.setScalar(.001+.24*vis);p.m.rotation.x=rt;p.m.rotation.y=rt*.7});
+ // helper T
+ const hv=V(3.6,4.6,0),hb=V(-3.3,1,0);thP.copy(lerpV(hv,hb,ss(5.6,7.3,t)));if(t<5.6)thP.add(V(Math.sin(rt*1.2)*.4,Math.cos(rt*1.5)*.3,0));th0.position.copy(thP);wob(th0,1,.05,1+.25*Math.exp(-Math.pow((t-7.6)/.2,2)));
+ thS.forEach((g,k)=>g.scale.setScalar(.001+ss(6.6+k*.05,7.2+k*.05,t)));const act=ss(7.5,8,t);th0.material.emissive.setRGB(.04+.1*act*(.6+.4*Math.sin(rt*5)),.17+.3*act,.33+.45*act);
+ // infected cells
+ IC.forEach((c,k)=>{const sw=ss(c.ws,c.ly,t),vis=t<c.ly;c.m.visible=vis;c.m.position.copy(c.p);if(vis){wob(c.m,k*2,.04+.05*sw,1+.35*sw);if(sw>0)c.m.position.x+=Math.sin(rt*45)*.06*sw}
+  c.st.forEach((g,i)=>g.scale.setScalar(.001+ss(11+k*.25+i*.04,11.5+k*.25+i*.04,t)));c.pores.forEach((g,j)=>g.scale.setScalar(.001+ob((t-(c.ps+j*c.sp))/.3)*1))});
+ // clones
+ CL.forEach(c=>{const u=(t-c.b)/.9,vis=u>0;c.m.visible=vis;if(!vis)return;const h=clonePos(c,t);const s=V(-3.3,1,0);c.p.copy(c==tcA||c==tcB?h:lerpV(s,h,ob(u)));if(u<1&&c!=tcA&&c!=tcB)c.p.copy(lerpV(s,h,ob(u)));
+  c.m.position.copy(c.p);let sc=ob(u),em=1;const b=c.m.userData.base,be=c.m.userData.be;
+  if(c.ty=='tc'||c.ty=='th'){const dim=ss(21.5,22.8,t);sc*=1-ss(22.8,23.4,t);c.m.material.color.copy(b).lerp(V3g,dim)}
+  if(c.ty=='tc'){sc*=1+.2*Math.exp(-Math.pow((t-15.2)/.5,2))}
+  if(c.ty=='treg'){em=1+ss(21,21.8,t)*1.5;sc*=1+.15*ss(21,21.8,t)*Math.sin(rt*6)}
+  if(c.ty=='mem'){em=1+ss(21,22,t)*1.2+Math.exp(-Math.pow((t-23.2)/.3,2))*2;sc*=1+.12*Math.sin(rt*3+c.ph)}
+  c.m.material.emissive.copy(be).multiplyScalar(em);c.m.userData.r=c.r*Math.max(.001,sc);wob(c.m,c.ph,.06,1)});
+ // secondary
+ P2.forEach(p=>{const vis=ss(23,23.4,t)*(1-ss(p.k,p.k+.12,t));p.m.position.copy(p.p).add(V(Math.sin(rt+p.ph)*.3,Math.cos(rt*1.2+p.ph)*.3,0));p.m.scale.setScalar(.001+.26*vis);p.m.rotation.x=rt});
+ S2.forEach(s=>{const u=ss(s.b,s.b+.9,t),vis=t>=s.b&&t<s.tg.k+.7;s.m.visible=vis;if(!vis)return;s.m.position.copy(lerpV(s.from.p,s.tg.m.position,u));s.m.userData.r=.5*ob((t-s.b)/.3)*(1-ss(s.tg.k+.2,s.tg.k+.7,t))+.001;wob(s.m,s.b*3,.08,1)});
+ const gv=ss(14.6,15.6,t)*(t<15.7);ghost.visible=gv>0;ghost.position.copy(lerpV(IC[2].p,MPP,ss(14.6,15.6,t)));ghost.userData.r=.5*(1-ss(15.3,15.7,t))+.001;wob(ghost,2,.05,1);
+ // labels
+ const on=$('lbl').checked;
+ LB.mp.visible=on;LB.mp.position.copy(MPP).add(V(0,2.5,0));LB.th.visible=on&&t<14;LB.th.position.copy(thP).add(V(0,1.6,0));
+ LB.ic.visible=on&&t<19.6&&t>1;LB.ic.position.copy(IC[0].p).add(V(0,2.3,0));LB.tc.visible=on&&t>9.6&&t<22.5;LB.tc.position.copy(tcA.p).add(V(0,1.1,0));
+ LB.tr.visible=on&&t>14;LB.tr.position.copy(TRS[0].p).add(V(0,.9,0));LB.mm.visible=on&&t>13&&t<26;LB.mm.position.copy(MMS[0].p).add(V(0,.9,0));
+ // lights pulse
+ pl1.intensity=1.1+.5*Math.sin(rt*1.3)}
+const V3g=new THREE.Color(0x777788);
+function sim(dt){if(dt<=0)return;
+ IC.forEach((c,k)=>{if(t>c.ws&&t<c.ly){acc[k]+=70*dt;while(acc[k]>=1){acc[k]--;const d=rnd3().multiplyScalar(c.r*2.6),p=c.p.clone().add(d);emit(p.x,p.y,p.z,0,0,0,Math.random()<.6?cC:cO,1.6,o=>o.copy(c.p),5);if(Math.random()<.02)tone(300+Math.random()*500,.07,'sine',.04,900)}}})}
+const acc=[0,0,0];
+/* camera, input, resize */
+let userY=0,drag=false,px=0,py=0,uX=0;cv.onpointerdown=e=>{drag=true;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=false;
+cv.onpointermove=e=>{if(!drag)return;userY+=(e.clientX-px)*.008;uX=cl(uX+(e.clientY-py)*.005,-.5,.6);px=e.clientX;py=e.clientY};
+let zoom=21;cv.addEventListener('wheel',e=>{e.preventDefault();zoom=cl(zoom+e.deltaY*.014,10,32)},{passive:false});
+const gr=$('gr'),gx=gr.getContext('2d');
+function fit(){const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(2,devicePixelRatio);renderer.setPixelRatio(r);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();gr.width=gr.clientWidth*r;gr.height=gr.clientHeight*r}
+new ResizeObserver(fit).observe(cv);fit();window.addEventListener('resize',fit);
+/* graph */
+const PL=40,PR=12,PT=24,PB=34;
+function drawGraph(){const r=gr.width/gr.clientWidth,W=gr.width,H=gr.height,L=PL*r,R=W-PR*r,Tp=PT*r,Bt=H-PB*r,X=x=>L+x/T*(R-L),Y=v=>Bt-v/1.5*(Bt-Tp);gx.clearRect(0,0,W,H);gx.font=`${11*r}px system-ui`;
+ const cols=['#1a2a44','#2a2540','#2e2048','#1b2a50','#2a2a40','#2e3a28','#3a2024','#3a2a2a','#3a2418','#4a1c20','#183a38','#3a3318'];
+ PH.forEach((p,i)=>{gx.fillStyle=cols[i];gx.globalAlpha=.7;gx.fillRect(X(p[0]),Tp,X(Math.min(T,p[1]))-X(p[0]),Bt-Tp);gx.globalAlpha=1});
+ gx.textAlign='center';gx.fillStyle='#ffb0b8';gx.fillText('Primary response',X(11.5),Tp-8*r);gx.fillStyle='#ffe08a';gx.fillText('Secondary',X(24.5),Tp-8*r);
+ gx.strokeStyle='#243350';gx.fillStyle='#9fb0cc';gx.textAlign='right';gx.lineWidth=r;[0,.5,1,1.5].forEach(v=>{const y=Y(v);gx.beginPath();gx.moveTo(L,y);gx.lineTo(R,y);gx.stroke();gx.fillText(v,L-5*r,y+4*r)});
+ gx.textAlign='center';gx.fillText('Time (schematic)',(L+R)/2,H-5*r);[0,5,10,15,20,25].forEach(x=>gx.fillText(x,X(x),Bt+14*r));
+ [[AG,'#66e05a'],[TH,'#4aa8ff'],[TC,'#ff4a4a'],[TR,'#3ddcc0'],[MM,'#ffcc33']].forEach(([f,c])=>{gx.beginPath();for(let i=0;i<=320;i++){const x=i/320*T;i?gx.lineTo(X(x),Y(f(x))):gx.moveTo(X(x),Y(f(x)))}gx.strokeStyle=c+'55';gx.lineWidth=2*r;gx.stroke();
+  gx.beginPath();for(let i=0;i<=320;i++){const x=Math.min(t,i/320*T);i?gx.lineTo(X(x),Y(f(x))):gx.moveTo(X(x),Y(f(x)))}gx.strokeStyle=c;gx.lineWidth=3*r;gx.stroke();gx.fillStyle=c;gx.beginPath();gx.arc(X(t),Y(f(t)),5*r,0,7);gx.fill()});
+ gx.strokeStyle='#ffffff44';gx.beginPath();gx.moveTo(X(t),Tp);gx.lineTo(X(t),Bt);gx.stroke()}
+let gd=false;const gt=e=>{const rc=gr.getBoundingClientRect();t=cl((e.clientX-rc.left-PL)/(rc.width-PL-PR)*T,0,T);sync()};
+gr.onpointerdown=e=>{gd=true;gr.setPointerCapture(e.pointerId);gt(e)};gr.onpointermove=e=>gd&&gt(e);gr.onpointerup=()=>gd=false;
+/* loop */
+function frame(now){dr=Math.min(.05,(now-last)/1000);last=now;rt=now/1000;const dt=playing?dr*speed:0;
+ if(playing){const a=t;t+=dt;if(t>=T){if(loop){t=0}else{t=T;playing=false;$('play').textContent='▶ Play'}}else fire(a,t);$('scrub').value=t}
+ update();sim(dt);stepParticles(dr*(playing?speed:.15));
+ const auto=$('auto').checked;world.rotation.y=-.18+userY+(auto?.28*Math.sin(rt*.25):0);world.rotation.x=.1+uX+(auto?.05*Math.sin(rt*.31):0);
+ const z=zoom-(auto?1.5*ss(16,19,t)*(1-ss(21,22,t))+1*ss(23,24,t):0);shake*=1-Math.min(1,dr*3);cam.position.set(.5+Math.sin(rt*60)*shake*.25,.5+Math.cos(rt*53)*shake*.25,z);
+ dust.rotation.y=rt*.02;
+ const p=phase(t);$('ph').textContent=p[2];$('cap').textContent=p[4];$('st').textContent='Antigen '+Math.round(AG(t)*100)+'%  ·  TH '+Math.round(TH(t)*100)+'%  ·  TC '+Math.round(TC(t)*100)+'%  ·  Memory '+Math.round(MM(t)*100)+'%';
+ const on=HL[p[3]]||[];cards.forEach((c,i)=>c.classList.toggle('on',on.includes(i+1)));
+ renderer.render(scene,cam);drawGraph();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
