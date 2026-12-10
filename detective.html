@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>双影侦探 · 悬疑对局</title>
+  <link rel="icon" type="image/png" href="zijunlogo.png">
+  <style>
+    /* 全局悬疑风格 — 暗色、微光、衬线点缀 */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0b0e14;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #d6dbe8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background-image: radial-gradient(circle at 20% 30%, rgba(40, 55, 80, 0.15) 0%, transparent 40%),
+                        radial-gradient(circle at 80% 70%, rgba(60, 40, 80, 0.12) 0%, transparent 45%);
+    }
+
+    .game-container {
+      max-width: 1380px;
+      width: 100%;
+      background: rgba(14, 18, 26, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid #2a3142;
+      border-radius: 32px;
+      box-shadow: 0 25px 50px -8px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(80, 100, 140, 0.15) inset;
+      padding: 24px 28px;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      height: 95vh;
+      max-height: 860px;
+    }
+
+    /* 头部 */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #252d3a;
+      padding-bottom: 14px;
+      flex-shrink: 0;
+    }
+
+    .logo-area { display: flex; align-items: center; gap: 14px; }
+
+    .logo-icon {
+      width: 36px; height: 36px; color: #b8a9ff; opacity: 0.9;
+      filter: drop-shadow(0 0 8px rgba(150, 130, 255, 0.3));
+    }
+
+    .title {
+      font-size: 1.6rem; font-weight: 400; letter-spacing: 2px;
+      background: linear-gradient(to right, #dad3ff, #b0a7d0);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-family: 'Times New Roman', 'Songti SC', serif;
+    }
+
+    .connection-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: #141a24; border: 1px solid #30384a; border-radius: 100px;
+      padding: 6px 16px; font-size: 0.8rem; font-weight: 450; color: #9aa6c0;
+      letter-spacing: 0.3px;
+    }
+
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #5a6a88; transition: background 0.3s; }
+    .status-dot.online { background: #5fcb8a; box-shadow: 0 0 10px #5fcb8a88; }
+
+    /* 主区域 — 两栏 */
+    .main-area {
+      display: flex; gap: 20px; flex: 1; min-height: 0;
+    }
+
+    /* 左栏：剧情推进 + 选项 */
+    .story-panel {
+      flex: 1.2; background: #10151e; border-radius: 24px;
+      border: 1px solid #252e3c; padding: 20px 22px;
+      display: flex; flex-direction: column; min-height: 0;
+      box-shadow: 0 8px 20px -8px black;
+      border-top: 3px solid #4e6b9b;
+    }
+
+    .panel-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+      padding-bottom: 10px; border-bottom: 1px solid #1e2633; flex-shrink: 0;
+    }
+
+    .panel-icon { width: 22px; height: 22px; color: #8f9fc0; }
+    .panel-name { font-size: 1rem; font-weight: 450; letter-spacing: 0.5px; color: #cbd2e3; }
+    .role-tag {
+      font-size: 0.65rem; text-transform: uppercase; background: #1e2635;
+      padding: 3px 10px; border-radius: 100px; color: #93a4c4;
+      margin-left: auto; letter-spacing: 0.8px;
+    }
+
+    /* 剧情文本 — galgame 风格 */
+    .story-scroll {
+      flex: 1; overflow-y: auto; padding-right: 6px;
+      font-size: 0.95rem; line-height: 1.75; color: #bfc8da;
+      scrollbar-width: thin; scrollbar-color: #2e3a4e #10151e;
+      white-space: pre-wrap;
+    }
+    .story-scroll::-webkit-scrollbar { width: 5px; }
+    .story-scroll::-webkit-scrollbar-thumb { background: #2e3a4e; border-radius: 10px; }
+
+    .story-scroll .clue {
+      color: #cbb8ff; font-weight: 450;
+      background: rgba(120, 100, 200, 0.08);
+      padding: 2px 8px; border-radius: 8px; display: inline-block;
+      margin: 4px 0; border-left: 2px solid #7f6bb0;
+    }
+    .story-scroll .highlight { color: #e8d5b5; border-bottom: 1px dashed #8f7b5a; }
+
+    /* 选项按钮组 */
+    .choices-area {
+      flex-shrink: 0; margin-top: 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .choice-btn {
+      background: #1a2230; border: 1px solid #2f3a4e; color: #cbd2e3;
+      padding: 12px 18px; border-radius: 14px; text-align: left;
+      font-size: 0.9rem; cursor: pointer; transition: all 0.15s;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .choice-btn:hover { background: #232e42; border-color: #5c6f91; color: #fff; }
+    .choice-btn svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+
+    /* 右栏：背包 & Note */
+    .inventory-panel {
+      flex: 0.8; background: #10151e; border-radius: 24px;
+      border: 1px solid #252e3c; padding: 20px 18px;
+      display: flex; flex-direction: column; min-height: 0;
+      box-shadow: 0 8px 20px -8px black;
+      border-top: 3px solid #8a6b9b;
+    }
+
+    .inventory-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+      padding-bottom: 10px; border-bottom: 1px solid #1e2633; flex-shrink: 0;
+    }
+
+    .inventory-header .panel-name { font-size: 1rem; }
+
+    .note-list {
+      flex: 1; overflow-y: auto; padding-right: 4px;
+      scrollbar-width: thin; scrollbar-color: #2e3a4e #10151e;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .note-list::-webkit-scrollbar { width: 5px; }
+    .note-list::-webkit-scrollbar-thumb { background: #2e3a4e; border-radius: 10px; }
+
+    .note-card {
+      background: #0c111a; border: 1px solid #232c3b; border-radius: 14px;
+      padding: 12px 14px; cursor: pointer; transition: all 0.15s;
+    }
+    .note-card:hover { border-color: #5c6f91; background: #111927; }
+    .note-card.active { border-color: #7f6bb0; background: #161d2b; }
+
+    .note-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.85rem; color: #a6b2cc; font-weight: 500;
+    }
+    .note-title svg { width: 16px; height: 16px; color: #7f8fa8; }
+    .note-preview { font-size: 0.75rem; color: #6a7a96; margin-top: 4px; }
+
+    .note-detail {
+      font-size: 0.85rem; line-height: 1.65; color: #bfc8da;
+      margin-top: 10px; padding-top: 10px; border-top: 1px dashed #253040;
+      display: none;
+    }
+    .note-detail.open { display: block; }
+
+    .empty-note {
+      text-align: center; color: #4a566e; padding: 40px 10px;
+      font-size: 0.85rem; line-height: 1.6;
+    }
+
+    /* 底部控制 */
+    .footer-actions {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 16px; gap: 16px; flex-wrap: wrap; flex-shrink: 0;
+    }
+
+    .room-controls { display: flex; gap: 10px; align-items: center; }
+
+    .input-room {
+      background: #0c111a; border: 1px solid #2b3547; border-radius: 60px;
+      padding: 10px 18px; color: #e3e9f5; font-size: 0.9rem; width: 160px;
+      outline: none; transition: border 0.2s;
+    }
+    .input-room:focus { border-color: #6e5f9e; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: none; background: #1d2536; color: #d1daea; padding: 10px 22px;
+      border-radius: 60px; font-size: 0.85rem; font-weight: 500; letter-spacing: 0.3px;
+      cursor: pointer; transition: all 0.2s; border: 1px solid #303b4f;
+    }
+    .btn:hover { background: #252f42; border-color: #4f5e7a; color: #fff; }
+    .btn-primary { background: #2f2a4a; border-color: #5d4e8a; color: #ddd6ff; }
+    .btn-primary:hover { background: #3d3660; border-color: #7f6bb0; }
+    .btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+    .accusation-area { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+
+    .select-suspect {
+      background: #0c111a; border: 1px solid #2b3547; border-radius: 60px;
+      padding: 10px 20px; color: #e3e9f5; font-size: 0.85rem; outline: none; cursor: pointer;
+    }
+
+    .result-message {
+      margin-top: 12px; padding: 10px 18px; border-radius: 40px;
+      background: #141b26; border-left: 4px solid #6a5a9e;
+      font-size: 0.85rem; color: #c3cce0; text-align: center;
+      min-height: 44px; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .serif { font-family: 'Times New Roman', 'Songti SC', serif; }
+
+    @media (max-width: 900px) {
+      .main-area { flex-direction: column; }
+      .game-container { height: auto; max-height: none; }
+      .footer-actions { flex-direction: column; align-items: stretch; }
+      .accusation-area { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <!-- 头部 -->
+    <div class="header">
+      <div class="logo-area">
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z" />
+          <path d="M2 17l10 5 10-5" />
+          <path d="M2 12l10 5 10-5" />
+          <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
+        </svg>
+        <span class="title serif">双影侦探</span>
+      </div>
+      <div class="connection-badge">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">未连接</span>
+        <span style="color:#46536b; margin:0 4px;">|</span>
+        <span id="roomDisplay">房间: 无</span>
+      </div>
+    </div>
+
+    <!-- 主区域 -->
+    <div class="main-area">
+      <!-- 左栏：剧情 -->
+      <div class="story-panel">
+        <div class="panel-header">
+          <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v8M8 12h8" />
+          </svg>
+          <span class="panel-name" id="storyRoleName">视角 · 林默</span>
+          <span class="role-tag">调查员</span>
+        </div>
+        <div class="story-scroll" id="storyText">
+          <!-- 动态剧情 -->
+        </div>
+        <div class="choices-area" id="choicesArea">
+          <!-- 选项按钮动态生成 -->
+        </div>
+      </div>
+
+      <!-- 右栏：背包 / Note -->
+      <div class="inventory-panel">
+        <div class="inventory-header">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="7" width="18" height="14" rx="2" />
+            <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            <path d="M3 12h18" />
+          </svg>
+          <span class="panel-name">背包 · Note</span>
+        </div>
+        <div class="note-list" id="noteList">
+          <div class="empty-note">
+            尚未获得任何 Note。<br>推进剧情以收集线索。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部控制 -->
+    <div class="footer-actions">
+      <div class="room-controls">
+        <input type="text" class="input-room" id="roomInput" placeholder="输入房间号" value="room-1122">
+        <button class="btn btn-primary" id="connectBtn">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          连接
+        </button>
+        <button class="btn" id="disconnectBtn" style="display:none;">
+          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          断开
+        </button>
+      </div>
+      <div class="accusation-area">
+        <select class="select-suspect" id="suspectSelect">
+          <option value="">— 选择凶手 —</option>
+          <option value="陈管家">陈管家</option>
+          <option value="周医生">周医生</option>
+          <option value="林夫人">林夫人</option>
+          <option value="苏晚">苏晚</option>
+        </select>
+        <button class="btn btn-primary" id="accuseBtn">
+          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/><path d="M12 6v6l4 2"/></svg>
+          提交指认
+        </button>
+      </div>
+    </div>
+    <div class="result-message" id="resultMessage">
+      连接同一房间，你们会看到不同的故事碎片。结合线索，找出真凶。
+    </div>
+  </div>
+
+  <script type="module">
+    // ==================== 配置 ====================
+    const FIREBASE_DB_URL = "https://zijunblog-default-rtdb.asia-southeast1.firebasedatabase.app/";
+
+    // ==================== 剧本数据 ====================
+    // 每一幕：剧情文本、选项（label、nextScene、note、role 限定）
+    // 两位玩家视角不同，但最终指向凶手：陈管家
+    // 为了简洁，使用 scenes 对象存储所有场景，通过 role (A/B) 区分
+
+    const scenes = {
+      // ===== 视角 A（林默，调查员）=====
+      'A_start': {
+        role: 'A',
+        text: `晚上九点十七分，你（林默，私家侦探）抵达沈家别墅。暴雨让山路塌方，你被困在此处。\n\n沈万山——富商，死在书房。门从内部反锁，窗户紧闭。你撬开门时，地毯上留下半枚湿鞋印，尺码约42码。威士忌酒杯打翻在桌角，酒液里泡着几粒白色粉末。\n\n管家陈叔说，八点半左右他给沈先生送过茶，那时还活着。周医生是家庭医生，九点来给沈先生量血压，敲门无人应，以为他在休息。\n\n你注意到书桌抽屉半开，里面有一份遗嘱，把大部分财产留给了一个叫“苏晚”的女人。而林夫人——沈太太，正站在走廊尽头，脸色苍白。`,
+        choices: [
+          { label: '检查书桌和遗嘱', next: 'A_desk', note: '遗嘱副本：沈万山将60%财产留给苏晚，仅给林夫人留下一处房产。' },
+          { label: '询问管家陈叔', next: 'A_butler', note: '管家证词：八点半送茶时沈先生还活着，九点后没再进去。但他右手袖口有深色污渍。' }
+        ]
+      },
+      'A_desk': {
+        role: 'A',
+        text: `你仔细检查书桌。遗嘱旁边有一支钢笔，笔尖断裂。抽屉里还有一张被揉皱的纸条，上面写着：“陈，赌债月底前必须还清，否则别怪我不客气。——沈”\n\n你回头看向走廊，陈管家正站在阴影里，双手交叠。他注意到你的目光，微微欠身。\n\n地毯上的鞋印纹路特殊，像是定制皮鞋。你想起刚才经过鞋柜时，瞥见一双与鞋印纹路吻合的黑色皮鞋，尺码42。`,
+        choices: [
+          { label: '直接质问陈管家', next: 'A_confront', note: '陈管家承认欠沈万山赌债，但坚称今晚没进书房。他主动脱下鞋给你看——鞋底是干净的。' },
+          { label: '去检查苏晚的房间', next: 'A_suwan_room', note: '苏晚房内发现一瓶安眠药，标签被撕掉一半。她解释说最近失眠。' }
+        ]
+      },
+      'A_butler': {
+        role: 'A',
+        text: `你走近陈管家。他站得笔直，但手指不自觉地摩挲着袖口。你注意到他右手袖口有一块深色污渍，像是干涸的酒。\n\n“陈叔，你袖口上是什么？”\n\n他低头看了一眼，神色不变：“刚才在厨房帮忙，沾了点酱油。”\n\n你要求检查他的鞋。他犹豫了一瞬，带你去鞋柜。那双黑色皮鞋鞋底干净，没有泥。但鞋柜角落有一双同样款式的旧鞋，鞋底沾着书房地毯上那种特有的红土。`,
+        choices: [
+          { label: '追问旧鞋的事', next: 'A_old_shoes', note: '陈管家脸色微变，说旧鞋是准备扔掉的。你注意到他左脚有些跛——刚才还没有。' },
+          { label: '先去书房再看一眼', next: 'A_recheck', note: '你在书房门把手内侧发现一小块被擦掉的指纹痕迹，像是有人匆忙擦拭过。' }
+        ]
+      },
+      'A_confront': {
+        role: 'A',
+        text: `你直接质问陈管家：“今晚你有没有进过书房？”\n\n他沉默了几秒，然后缓缓开口：“侦探，我确实欠沈先生钱。但今晚八点四十分之后我就没再进过书房。九点我听到书房有响动，以为沈先生在发脾气，没敢去看。”\n\n“谁能证明？”\n\n“苏晚小姐。她当时下楼倒水，应该看到我了。”\n\n你注意到他说话时，右手不自觉地握紧又松开。他补充道：“对了，周医生九点来的时候，我在走廊碰到他，他手里拿着一个小药瓶。”`,
+        choices: [
+          { label: '去找苏晚核实', next: 'A_suwan_cross', note: '苏晚证实八点四十分看到陈管家从书房方向走出，神色慌张。' },
+          { label: '检查周医生的药箱', next: 'A_doctor_check', note: '周医生药箱里少了一瓶镇静剂。他说是正常消耗，但记录本上没写。' }
+        ]
+      },
+      'A_suwan_room': {
+        role: 'A',
+        text: `你敲开苏晚的房门。她眼睛红肿，像是哭过。房间收拾得很整齐，但窗台花盆底下露出一角纸片。\n\n你抽出纸片——是一张沈万山手写的便签：“苏，下周律师会来处理，放心。”\n\n“你和他什么关系？”\n\n苏晚咬着嘴唇：“他答应娶我。但林夫人知道了，昨天和他大吵一架。”她顿了顿，“今晚八点四十，我看到陈管家从书房出来，袖口是湿的。”`,
+        choices: [
+          { label: '仔细看苏晚的房间', next: 'A_suwan_room2', note: '苏晚梳妆台抽屉里有一枚男式袖扣，不是沈万山的款式。苏晚说是捡到的。' },
+          { label: '去问林夫人', next: 'A_madam', note: '林夫人承认下午把一包东西藏在花盆下——是安眠药。她说自己失眠，但眼神躲闪。' }
+        ]
+      },
+      'A_old_shoes': {
+        role: 'A',
+        text: `你蹲下身检查那双旧鞋。鞋底的红土与书房地毯下的泥土成分一致。鞋码42，与地毯鞋印吻合。\n\n陈管家在你身后低声说：“那双鞋……我上周穿去过花园。书房我没进过。”\n\n“上周？”你站起身，“书房地毯上的土是今晚新的，因为今晚下雨，只有今晚的鞋印才会带进湿泥。”\n\n他脸色终于变了。但很快又镇定下来：“也许别人也有同款鞋。”`,
+        choices: [
+          { label: '检查鞋底的湿润程度', next: 'A_shoe_wet', note: '鞋底泥土仍然湿润，说明今晚穿过。陈管家无法解释。' },
+          { label: '暂时不揭穿，继续调查', next: 'A_continue', note: '你记下这个疑点。陈管家似乎松了一口气，但眼神一直跟着你。' }
+        ]
+      },
+      'A_recheck': {
+        role: 'A',
+        text: `你回到书房。门把手内侧确实有一小块被擦拭过的痕迹，像是用袖子匆匆抹过。你凑近闻了闻——威士忌的味道。\n\n打翻的酒杯旁边，地毯上有一滴不是酒的暗色痕迹。你用手帕沾了一点，像是血。\n\n沈万山左手手腕有一道细小的割伤，已经不再流血。但酒杯里没有血。\n\n你抬头，发现书架顶端藏着一个半开的保险箱。`,
+        choices: [
+          { label: '打开保险箱', next: 'A_safe', note: '保险箱里有一张陈管家签名的借条，金额巨大，日期是昨天。还有一份沈万山的日记。' },
+          { label: '下楼去问林夫人', next: 'A_madam2', note: '林夫人看到你手里的手帕，脸色刷白：“那……那是我的血。下午我摔了一跤。”但她的手上没有伤口。' }
+        ]
+      },
+      'A_doctor_check': {
+        role: 'A',
+        text: `你找到周医生。他正在客厅整理药箱，看到你过来，礼貌地微笑。\n\n“周医生，今晚你给沈先生量过血压吗？”\n\n“他沒开门。我以为他睡着了。”\n\n你注意到药箱里有一个空位，刚好能放下一小瓶镇静剂。记录本上没有对应记录。\n\n“这瓶药呢？”你指着空位。\n\n周医生推了推眼镜：“那瓶……我今天下午给林夫人用了。她最近焦虑。”`,
+        choices: [
+          { label: '去问林夫人是否用过药', next: 'A_madam2', note: '林夫人否认今天用过药，说周医生在撒谎。' },
+          { label: '检查周医生的外套', next: 'A_doctor_coat', note: '周医生外套口袋里有一张纸条，写着：“九点书房见，别让陈发现。”字迹像是沈万山的。' }
+        ]
+      },
+      'A_suwan_cross': {
+        role: 'A',
+        text: `苏晚坐在楼梯间，抱着膝盖。你问她八点四十分是否看到陈管家。\n\n她点头：“他从书房出来，走得很快，袖口湿了一大片。我叫他，他没回头。”\n\n“你当时在哪？”\n\n“楼梯拐角。我刚倒完水。”她犹豫了一下，“还有……九点的时候，我看到周医生进了书房。但他出来时是空手的。”\n\n“你确定？”\n\n“我确定。不过周医生出来时，脸色很难看。”`,
+        choices: [
+          { label: '去书房找周医生的痕迹', next: 'A_doctor_trace', note: '书房地毯上有一根不属于沈万山的头发，发色与周医生一致。但周医生说没进过书房。' },
+          { label: '问苏晚为什么之前不说', next: 'A_suwan_press', note: '苏晚低下头：“我怕被怀疑。毕竟……沈先生把财产留给了我。”' }
+        ]
+      },
+      'A_madam': {
+        role: 'A',
+        text: `林夫人站在走廊尽头，手指绞在一起。她主动开口：“侦探，我下午藏了安眠药。但不是为了害他——是我自己吃的。我睡不着。”\n\n“昨晚你和沈先生吵过架？”\n\n她冷笑：“他要把财产留给那个狐狸精。我当然吵了。但我没杀他。”\n\n她顿了顿：“不过，今天下午我听到陈管家在书房里和沈先生争执，说什么‘再宽限几天’。出来时陈管家脸色铁青。”`,
+        choices: [
+          { label: '去找陈管家对质', next: 'A_confront', note: '陈管家承认下午争执过，但说“晚上绝对没进书房”。' },
+          { label: '检查花盆下的安眠药', next: 'A_pill_check', note: '安眠药瓶上的标签显示是周医生开的。瓶子里只剩两粒，但处方写的是三十粒。' }
+        ]
+      },
+      'A_shoe_wet': {
+        role: 'A',
+        text: `你用手指蹭了蹭旧鞋鞋底的泥。湿润，黏腻，分明是今晚的雨水混合着书房地毯下的红土。\n\n你把鞋举到陈管家面前。他张了张嘴，最终低下头：“我……八点四十分确实进了书房。沈先生让我去拿一份文件。但我去的时候他已经倒在地上了，我吓坏了，擦了擦门把手就出来了。”\n\n“你为什么不早说？”\n\n“我怕被当成凶手。而且我欠他钱，没人会信我。”`,
+        choices: [
+          { label: '追问文件在哪里', next: 'A_file', note: '陈管家从围裙里掏出一份被水浸湿的文件——是一份催债协议，上面有沈万山的签字。' },
+          { label: '检查他身上的其他痕迹', next: 'A_butler_marks', note: '陈管家右手虎口有一道细小的划伤，与沈万山手腕的割伤吻合。他说是下午修花枝弄的。' }
+        ]
+      },
+      'A_safe': {
+        role: 'A',
+        text: `你撬开保险箱。里面有一张借条：陈管家欠沈万山八百万，抵押物是他在老家的房子。日期是昨天。\n\n借条下面是一本日记。最后一页写着：“陈今天又来求我宽限。我告诉他月底前还不上，就收房子。他走的时候眼神不对。我得防着点。”\n\n日记旁边还有一张支票，收款人是苏晚，金额不小，但没有签字。\n\n你回头，陈管家正站在书房门口，脸色发白。`,
+        choices: [
+          { label: '当面戳穿陈管家', next: 'A_final_butler', note: '陈管家终于崩溃，承认八点四十分进书房时沈万山已经倒地。他为了掩盖自己挪用公款的事，擦拭了门把手。' },
+          { label: '先去找林夫人核实支票', next: 'A_final_madam', note: '林夫人看到支票，咬牙说：“我早知道他会给那个狐狸精钱。但我没杀他——我有人证。”' }
+        ]
+      },
+      'A_doctor_coat': {
+        role: 'A',
+        text: `你从周医生外套口袋里抽出纸条。周医生脸色一变，但很快恢复镇定：“这是沈先生约我九点谈事。”\n\n“谈什么？”\n\n“他没说。我九点去敲门，没人应。我以为他忘了。”\n\n你注意到他说话时，左手一直插在口袋里。你要求他拿出来。他掏出一个空药瓶。\n\n“这是什么？”\n\n“镇静剂。我本来想给他，但他没开门。”`,
+        choices: [
+          { label: '检查药瓶上的指纹', next: 'A_fingerprint', note: '药瓶上只有周医生自己的指纹。但你注意到瓶口有唾液痕迹——像是有人用嘴咬开过。' },
+          { label: '问周医生九点后去了哪里', next: 'A_doctor_alibi', note: '周医生说他九点十分就回客厅了，林夫人可以作证。林夫人证实了这一点。' }
+        ]
+      },
+      'A_butler_marks': {
+        role: 'A',
+        text: `你抓住陈管家的右手。虎口那道划伤很新，边缘还有干涸的血痂。\n\n“这是怎么弄的？”\n\n“下午……修花枝。”他声音发虚。\n\n你回头看了一眼沈万山手腕上的割伤——位置和角度几乎一模一样。\n\n“陈管家，你进书房的时候，沈先生手腕上有伤吗？”\n\n他沉默了很久，最终低声说：“有。我进去的时候他已经倒在地上了，手腕在流血。我……我擦掉门把手上的指纹，是因为我怕你们怀疑我。但我真的没杀他。”`,
+        choices: [
+          { label: '相信他，继续找真凶', next: 'A_believe', note: '陈管家提供关键信息：他进去时，书房窗户虽然关着，但窗帘后有轻微晃动。' },
+          { label: '不信，继续施压', next: 'A_pressure', note: '陈管家坚持说没杀人，但承认自己挪动了尸体旁的一个文件夹。' }
+        ]
+      },
+      // 最终场景 A
+      'A_final_butler': {
+        role: 'A',
+        text: `陈管家瘫坐在椅子上，双手捂脸。\n\n“我八点四十分进去的时候，沈先生已经倒在地上了。手腕在流血，杯子打翻了。我吓坏了，第一反应是擦掉我碰过的地方。然后我就跑出来了。”\n\n“你为什么不报警？”\n\n“我欠他钱。如果被发现我在场，肯定会怀疑我。”\n\n他抬起头：“但我进去的时候，窗帘后面有人影。我以为是苏晚。我跑出去的时候，在走廊看到周医生从储藏室出来。”\n\n你注意到陈管家说话时，手一直指着书房窗户的方向。`,
+        choices: [
+          { label: '去检查窗帘后面', next: 'A_curtain', note: '窗帘后面只有一扇小窗，从里面插着。但窗台上有半枚不属于在场任何人的鞋印——尺码41。' },
+          { label: '去找周医生对质', next: 'A_doctor_final', note: '周医生看到你过来，突然抓起药箱往外跑。你拦住他，他崩溃了：“我不是故意的！”' }
+        ]
+      },
+      'A_curtain': {
+        role: 'A',
+        text: `你掀开窗帘。小窗的插销是松的，窗台上有半个鞋印，尺码41，纹路与周医生的皮鞋一致。\n\n你回头看向客厅方向。周医生不在。林夫人站在走廊，脸色苍白。\n\n“周医生呢？”\n\n“他……他刚才说去车上拿东西。”\n\n你冲出门，看到周医生正站在雨中，手里拿着一个小瓶子。他转身看到你，瓶子掉在地上，滚到你脚边。\n\n“是镇静剂。”他声音发抖，“我只是想让他睡着，好让林夫人顺利拿到遗嘱。但我去的时候他已经死了。”`,
+        choices: [
+          { label: '继续追问周医生', next: 'A_doctor_final', note: '周医生承认他九点进了书房，但沈万山已经死了。他因为害怕，也擦掉了自己碰过的地方。' },
+          { label: '回去找林夫人', next: 'A_madam_final', note: '林夫人承认她知道周医生要去书房，但她坚称自己没杀人。她突然说：“你去看看陈管家的旧鞋还在不在。”' }
+        ]
+      },
+      'A_final_madam': {
+        role: 'A',
+        text: `林夫人看到支票，冷笑一声：“他给苏晚的钱，比我见过的都多。”\n\n“今晚你在哪里？”\n\n“我在房间。周医生九点十分来找我，说他没敲开门。”她顿了顿，“但我知道他撒谎。他九点二十分才来找我，身上有一股淡淡的消毒水味。”\n\n“消毒水？”\n\n“对。书房里没有消毒水，但储藏室里有。储藏室的门平时锁着，但今晚我路过时，发现锁被撬了。”`,
+        choices: [
+          { label: '去储藏室检查', next: 'A_storage', note: '储藏室地上有一小滩水渍，像是什么东西被匆忙冲洗过。架子上少了一瓶乙醚。' },
+          { label: '去问周医生消毒水的事', next: 'A_doctor_final', note: '周医生脸色大变，支支吾吾说储藏室是拿药用的。但你注意到他口袋里有一把储藏室的钥匙。' }
+        ]
+      },
+      'A_storage': {
+        role: 'A',
+        text: `储藏室的门锁确实被撬过。地上有一小滩水渍，闻起来有淡淡的乙醚味。\n\n架子上少了一瓶乙醚，旁边掉着一张沾了泥的纸巾。\n\n你回头，周医生站在走廊里，看着你，脸上已经没有笑容。\n\n“周医生，是你拿的乙醚？”\n\n“我……我只是想吓唬他。让他签遗嘱的时候别太固执。但我到的时候他已经死了。”他咽了口唾沫，“陈管家比我早到。我听到他在里面擦东西。”`,
+        choices: [
+          { label: '与周医生对峙到底', next: 'A_doctor_final', note: '周医生承认拿了乙醚，但坚持说沈万山在他进门前就死了。' },
+          { label: '回头找陈管家', next: 'A_final_butler', note: '陈管家听到你们的对话，冲过来大喊：“他在撒谎！我进去的时候他只是昏迷，手腕在流血！”' }
+        ]
+      },
+      'A_doctor_final': {
+        role: 'A',
+        text: `周医生靠着墙慢慢滑坐在地上。\n\n“我九点进了书房。沈先生坐在椅子上，像是睡着了。我正要给他注射镇静剂，他突然抓住我的手腕，说‘叫陈来’。我吓坏了，把他推开。他撞到桌子，酒杯打翻了。”\n\n“然后呢？”\n\n“然后我就跑了。我跑出去的时候，看到陈管家正往书房走。我躲到储藏室，听到他进去，然后是擦东西的声音。”\n\n他低下头：“我以为是他杀的。”`,
+        choices: [
+          { label: '结合所有线索，指认凶手', next: 'A_accuse', note: '你回到书房，仔细检查陈管家的旧鞋。鞋底的泥已经干了，但鞋面内侧有一小片暗色——是血。' },
+          { label: '再找找其他证据', next: 'A_look_more', note: '你在沈万山手里发现一小块布料，颜色与陈管家的围裙一致。' }
+        ]
+      },
+      'A_look_more': {
+        role: 'A',
+        text: `你轻轻掰开沈万山的手。他紧紧攥着一小块深蓝色布料，与陈管家围裙的材质完全一致。\n\n你回头看向陈管家。他站在门口，手不自觉地揪着围裙边。\n\n“陈管家，你八点四十分进书房的时候，沈先生还活着，对吧？你看到他倒在地上，但没有立刻死。你扶起他，他想抓住你求救，但你甩开了他。”\n\n陈管家瞪大眼睛：“不……不是的！”\n\n“你怕他死了，赌债没人认，房子被收走。所以你拿走了借条，擦掉指纹。”`,
+        choices: [
+          { label: '陈管家崩溃，承认一切', next: 'A_accuse', note: '陈管家瘫倒在地：“我只是想拿回借条……我没杀他……”' },
+          { label: '还有最后一点需要确认', next: 'A_last_check', note: '你检查了沈万山的伤口，发现割伤其实很浅，不足以致命。死因是镇静剂过量。' }
+        ]
+      },
+      'A_last_check': {
+        role: 'A',
+        text: `你重新检查沈万山的尸体。手腕的割伤很浅，确实不足以致命。真正的死因是镇静剂过量——但周医生承认他还没注射。\n\n那么，酒里的白色粉末是什么？\n\n你把酒杯里的残留物交给周医生辨认。他脸色变了：“这是……我的镇静剂粉末。但我没有倒进酒里。”\n\n“谁还有你的药？”\n\n周医生想了想：“陈管家最近总说睡不着，我上周给过他几片。”`,
+        choices: [
+          { label: '指认陈管家', next: 'A_accuse', note: '你走向陈管家。他低着头，围裙上沾着酒渍和一小片白粉。' }
+        ]
+      },
+      'A_accuse': {
+        role: 'A',
+        text: `所有的碎片拼合在一起。\n\n陈管家八点四十分进书房，那时沈万山已经因为酒里的镇静剂而昏迷。陈管家怕他醒来后催债，拿走了借条。在翻找时，沈万山突然抓住他的围裙，他用力挣脱，导致沈万山手腕割伤。之后他擦掉指纹，匆匆离开。\n\n镇静剂粉末来自周医生，但倒进酒里的人，是陈管家。\n\n他欠了巨额赌债，房子即将被收走。他以为沈万山死了，债就一笔勾销。\n\n你拿起电话，准备联系警局。陈管家没有反抗，只是低声说：“我只是想拿回借条。”`,
+        choices: [
+          { label: '提交指认：陈管家', next: 'END_A', accuse: '陈管家' }
+        ]
+      },
+      'END_A': {
+        role: 'A',
+        text: `你提交了指认。陈管家被带走。\n\n雨停了。苏晚站在门口，看着远去的警车。林夫人冷笑一声，转身上楼。周医生收拾药箱，手还在抖。\n\n你翻开日记最后一页，上面写着：“如果有一天我死了，凶手一定是我身边的人。”\n\n你合上本子，走出别墅。`,
+        choices: [
+          { label: '重新开始', next: 'A_start' }
+        ]
+      },
+
+      // ===== 视角 B（苏晚，目击者）=====
+      'B_start': {
+        role: 'B',
+        text: `你（苏晚）是沈万山的秘书，也是他暗中承诺要娶的人。今晚暴雨，你被留在别墅整理文件。\n\n八点四十分，你下楼倒水，看见陈管家从书房方向快步走出，袖口好像沾了什么。他没看见你。\n\n九点时周医生来敲门，你从自己房间门缝看到，他并没有直接去书房，而是先去了储藏室，出来时手里拿着一个小瓶子。\n\n之后你听到书房传来闷响，像是椅子倒下。你害怕，没敢出去。直到林默侦探撬开门。\n\n你记得沈先生说过，陈管家最近因为赌债被催得很紧。而你，确实收到过沈先生的遗嘱副本，但你没告诉任何人。\n\n林夫人——沈太太，最近发现丈夫出轨，曾威胁要让他净身出户。你看见她下午把一包东西塞进花盆底下。`,
+        choices: [
+          { label: '检查自己的房间', next: 'B_room', note: '你在梳妆台抽屉里发现一枚男式袖扣，不是沈万山的。你想起昨晚周医生来送药时，袖子蹭过桌角。' },
+          { label: '下楼去书房附近看看', next: 'B_hallway', note: '走廊地毯上有一小片水渍，从书房门口延伸到楼梯口。陈管家的房间在楼梯口方向。' }
+        ]
+      },
+      'B_room': {
+        role: 'B',
+        text: `你回到自己房间，反锁上门。梳妆台抽屉里那枚袖扣还在。你拿起来仔细看——银质，刻着字母“Z”。\n\n周医生的名字是周正。\n\n你想起昨晚他送药来时，穿着一件深蓝色西装，袖口确实少了一枚扣子。他当时说“最近太忙，没顾上缝”。\n\n你打开窗户，看到楼下花园里，陈管家正蹲在花盆旁边翻找什么。`,
+        choices: [
+          { label: '下楼去花园找陈管家', next: 'B_garden', note: '陈管家从花盆底下掏出一个纸包，看到你，慌忙塞进口袋。' },
+          { label: '带着袖扣去找周医生', next: 'B_doctor', note: '周医生看到袖扣，脸色微变：“这……这是我丢的。你从哪找到的？”' }
+        ]
+      },
+      'B_hallway': {
+        role: 'B',
+        text: `你悄悄走到走廊。书房门关着，但门口地毯上的水渍还没有干透。你顺着水渍往楼梯口走，一直延伸到陈管家房间门口。\n\n你正要转身，听到书房里传来轻微的响动。\n\n你趴在门上听——是纸张翻动的声音。然后是一个男人的低语：“……借条……在哪……”\n\n你屏住呼吸。门开了。陈管家走出来，看到你，整个人僵住。`,
+        choices: [
+          { label: '假装刚到', next: 'B_pretend', note: '你笑着说：“陈叔，我下来倒水。”他勉强笑了笑，侧身让你过去。你注意到他手里攥着一张纸。' },
+          { label: '直接问他', next: 'B_direct', note: '“陈叔，你在书房找什么？”他脸色一沉：“沈先生让我找文件。”但他没有邀请你进去。' }
+        ]
+      },
+      'B_pretend': {
+        role: 'B',
+        text: `你端着水杯从陈管家身边走过。他身上的味道很重——酒味混着一种奇怪的甜味。\n\n“陈叔，你袖口湿了。”你装作不经意地说。\n\n他低头看了一眼，把袖子往身后藏了藏：“刚才在厨房帮忙。”\n\n你点点头，往楼梯上走。走到拐角时，你回头看了一眼——陈管家站在原地盯着你的背影，眼神很冷。`,
+        choices: [
+          { label: '快速回到房间', next: 'B_back_room', note: '你锁上门，从门缝里看到陈管家在走廊里站了很久，才慢慢回到自己房间。' },
+          { label: '悄悄下楼去书房', next: 'B_sneak', note: '你趁陈管家回房，溜进书房。书桌抽屉半开，里面有一张被撕掉一半的借条。' }
+        ]
+      },
+      'B_direct': {
+        role: 'B',
+        text: `陈管家盯着你看了几秒，然后挤出一个笑容：“苏小姐，这么晚了别在走廊晃。侦探来了，乱得很。”\n\n他侧身让你过去，但你注意到他右手一直插在口袋里，口袋鼓鼓囊囊。\n\n你走过他身边时，他忽然说：“苏小姐，沈先生对你真好。遗嘱都写好了。”\n\n你脚步一顿。他怎么会知道遗嘱的事？`,
+        choices: [
+          { label: '装作不知情', next: 'B_play_dumb', note: '“什么遗嘱？陈叔你说什么？”他笑了笑：“没什么，我随口说的。”' },
+          { label: '反问他怎么知道', next: 'B_challenge', note: '“陈叔，你怎么知道遗嘱的事？”他眼神闪躲：“我……我猜的。沈先生最近在找律师。”' }
+        ]
+      },
+      'B_garden': {
+        role: 'B',
+        text: `你走到花园里。陈管家看到你，迅速把纸包塞进口袋，站起身假装整理花草。\n\n“陈叔，你在藏什么？”\n\n“没什么，一包花肥。”他搓了搓手，“苏小姐，你该回去了。外面雨大。”\n\n你注意到他鞋上沾着泥，与书房地毯下的红土颜色一模一样。\n\n他没有再说话，径直走回屋里。你蹲下看花盆——底下还有一张被雨水浸湿的纸角。`,
+        choices: [
+          { label: '抽出那张纸', next: 'B_paper', note: '纸上写着：“陈，最后三天。否则法院见。”落款是沈万山，日期是今天。' },
+          { label: '跟着陈管家回去', next: 'B_follow', note: '你跟着他进屋。他径直走向书房方向，但中途拐进了储藏室。' }
+        ]
+      },
+      'B_doctor': {
+        role: 'B',
+        text: `你敲开周医生的门，把袖扣放在他面前。\n\n他愣了一下，随即笑道：“哦，原来掉在你那儿了。谢谢。”\n\n“周医生，你昨晚进过书房吗？”\n\n他推了推眼镜：“没有。我九点敲门，没人应。”\n\n“但你袖扣掉在我房间，是昨晚送药的时候。你今天又去过书房吗？”\n\n他沉默了一会儿：“苏小姐，有些事你最好别问。”`,
+        choices: [
+          { label: '继续追问', next: 'B_press_doctor', note: '周医生压低声音：“陈管家今天下午找我拿过镇静剂。他说他失眠。但我觉得他脸色不对。”' },
+          { label: '拿着袖扣离开', next: 'B_leave_doctor', note: '你转身离开。周医生在身后叫你：“苏小姐，你最好小心点。”' }
+        ]
+      },
+      'B_sneak': {
+        role: 'B',
+        text: `你溜进书房。沈万山倒在书桌旁，你已经不敢看了。你绕过他，拉开抽屉。\n\n里面有一张被撕掉一半的借条，上面写着陈管家的名字，金额是八百万。\n\n另一半不在抽屉里。你蹲下来看地毯——沈万山右手边有一小片碎纸，像是被人匆忙踩过。\n\n你正要捡起来，身后传来脚步声。`,
+        choices: [
+          { label: '躲到窗帘后面', next: 'B_hide', note: '你躲进窗帘后，看到陈管家走进来，径直走向书桌，翻找抽屉。' },
+          { label: '站起来面对', next: 'B_face', note: '你站起来。陈管家看到你，吓了一跳：“苏小姐！你在这里干什么？”' }
+        ]
+      },
+      'B_hide': {
+        role: 'B',
+        text: `你躲在窗帘后面，屏住呼吸。陈管家走到书桌前，拉开抽屉，翻了翻，骂了一句：“怎么只剩一半？”\n\n他蹲下身，在地毯上摸索，捡起那半片碎纸，塞进口袋。\n\n然后他站起身，看向窗帘的方向。你心跳几乎停止。\n\n但他只是走过去关了窗，然后离开了书房。`,
+        choices: [
+          { label: '从窗帘后出来', next: 'B_after_hide', note: '你从窗帘后出来，发现窗台上有半个鞋印，尺码41，不是陈管家的42。' },
+          { label: '继续躲着', next: 'B_stay', note: '你继续躲着。过了一会儿，周医生走进来，手里拿着一个小瓶子。' }
+        ]
+      },
+      'B_after_hide': {
+        role: 'B',
+        text: `你仔细看窗台上的鞋印。41码，纹路很细。你想起周医生今天穿的皮鞋就是细纹。\n\n书桌旁的碎纸被捡走了，但地毯上还有一小片白色粉末。你用手帕沾了一点。\n\n你走出书房，正好撞见林默侦探。他手里拿着手帕，也在检查地毯。`,
+        choices: [
+          { label: '把手帕给他看', next: 'B_share', note: '林默接过手帕闻了闻：“镇静剂。周医生药箱里少的那瓶。”' },
+          { label: '收起来，不说', next: 'B_keep', note: '你把手帕收进口袋。林默看了你一眼，没说什么。' }
+        ]
+      },
+      'B_share': {
+        role: 'B',
+        text: `林默把他的手帕和你的放在一起。两片白粉并排，一模一样。\n\n“周医生说是给林夫人的。”林默低声说，“但林夫人否认了。”\n\n你们对视一眼。走廊尽头，陈管家正站在阴影里，看着你们。\n\n林默压低声音：“苏小姐，你今晚看到谁进过书房？”\n\n“陈叔八点四十分出来。周医生九点多进去过。林夫人下午在花园藏了东西。”`,
+        choices: [
+          { label: '带林默去看花盆', next: 'B_show_pot', note: '花盆底下的安眠药瓶是周医生开的，处方三十粒，只剩两粒。' },
+          { label: '带林默去看窗台鞋印', next: 'B_show_shoe', note: '林默比对鞋印：“周医生的码数。但他说没进过书房。”' }
+        ]
+      },
+      'B_show_pot': {
+        role: 'B',
+        text: `你带林默到花园花盆旁。他蹲下去，从土里挖出一个安眠药瓶。标签上周医生的名字清晰可见。\n\n“林夫人藏的。”你轻声说。\n\n林默把药瓶举到灯下：“三十粒装，只剩两粒。林夫人说她只吃过两片。”\n\n“那另外二十六片呢？”\n\n你们同时看向书房方向。`,
+        choices: [
+          { label: '去问林夫人', next: 'B_ask_madam', note: '林夫人看到药瓶，脸色变了：“我……我只拿了几片。剩下的可能被陈管家拿走了。他最近总说他睡不着。”' },
+          { label: '去问周医生', next: 'B_ask_doctor2', note: '周医生看到药瓶，皱着眉：“这不是我给林夫人的那瓶。我给她的只有十粒装。”' }
+        ]
+      },
+      'B_ask_madam': {
+        role: 'B',
+        text: `林夫人站在楼梯上，手指紧紧抓着扶手。\n\n“陈管家最近总去储藏室。我以为他偷东西，跟过一次。他拿了一瓶乙醚。”\n\n“乙醚？”林默问。\n\n“对。他说是擦污渍用。但储藏室的东西都是锁着的，他哪来的钥匙？”\n\n林夫人顿了顿：“还有，周医生今天下午来过，给陈管家量了血压。走的时候脸色不太好。”`,
+        choices: [
+          { label: '去找陈管家', next: 'B_confront_butler', note: '陈管家看到你们过来，后退了一步。他围裙上沾着一小片白色粉末。' },
+          { label: '去找周医生', next: 'B_ask_doctor2', note: '周医生承认给陈管家量过血压，但说：“他血压很高，情绪不稳。我警告过他别乱吃药。”' }
+        ]
+      },
+      'B_confront_butler': {
+        role: 'B',
+        text: `陈管家看着你们走近，手不自觉地摸向围裙口袋。\n\n林默先开口：“陈叔，你八点四十分从书房出来，袖口湿的。九点你又进去过，对吧？”\n\n陈管家的嘴唇哆嗦了一下：“我……我只是去拿借条。沈先生让我拿的。”\n\n“沈先生让你拿借条？”你忍不住问，“他都昏迷了怎么让你拿？”\n\n陈管家沉默了。他的目光从你脸上扫到林默脸上，最后落在地面上。`,
+        choices: [
+          { label: '继续追问', next: 'B_butler_break', note: '陈管家低声说：“我进去的时候他还活着……但很快就不动了。我吓坏了，拿走了借条。”' },
+          { label: '让林默处理', next: 'B_let_lin', note: '林默示意你别说话，自己上前一步：“陈叔，你把借条给我看看。”' }
+        ]
+      },
+      'B_butler_break': {
+        role: 'B',
+        text: `陈管家靠着墙，慢慢滑坐在地上。\n\n“我八点四十分进去，沈先生坐在椅子上，像是睡着了。我摇他，他睁开眼说‘你来得正好，把借条拿去，月底前还清就行’。我高兴坏了，去抽屉里拿借条。”\n\n他喘了口气：“然后周医生进来了。他手里拿着针。沈先生看到他就激动起来，抓住我的围裙不放。周医生把他按回去，推了我一把。我摔倒了，撞翻了酒杯。”\n\n“然后呢？”\n\n“然后我就跑了。跑的时候看到沈先生手腕在流血。我以为……我以为周医生会处理。”`,
+        choices: [
+          { label: '和周医生对质', next: 'B_doctor_break', note: '周医生听到陈管家的话，冲过来大喊：“你胡说！我进去的时候你已经把他按在地上了！”' }
+        ]
+      },
+      'B_doctor_break': {
+        role: 'B',
+        text: `周医生脸色铁青，指着陈管家：“你撒谎！我九点进书房，看到沈先生倒在地毯上，你正蹲在旁边翻抽屉！”\n\n“你胡说！你手里拿着针！”陈管家也吼起来。\n\n两个人对峙着。林默站在中间，举起手示意他们安静。\n\n“都别说了。”他转向你，“苏小姐，你八点四十分看到的是陈管家一个人出来。那周医生进去的时候，陈管家还在里面吗？”\n\n你努力回想。走廊很暗，你只看到陈管家出来，然后过了很久，周医生才进去。`,
+        choices: [
+          { label: '据实回答：陈管家先出来', next: 'B_truth', note: '你肯定地说：“陈管家先出来，大概过了二十分钟，周医生才进书房。”' },
+          { label: '不确定，可能看错了', next: 'B_unsure', note: '你犹豫了一下：“我当时很害怕，可能看错了。”' }
+        ]
+      },
+      'B_truth': {
+        role: 'B',
+        text: `你肯定地说：“陈管家先出来。八点四十分左右。周医生是九点之后才进的走廊。”\n\n周医生脸色变了。陈管家则松了一口气。\n\n林默看着周医生：“周医生，你说你九点进去看到陈管家在里面，这不可能。”\n\n周医生张了张嘴，最终低下头：“我……我进去的时候，陈管家确实不在。沈先生倒在地毯上，手腕在流血。我给他扎了一针镇静剂，想让他安静下来。然后我就走了。”`,
+        choices: [
+          { label: '追问针剂', next: 'B_needle', note: '周医生承认他注射的是镇静剂，但剂量是正常的。“他手上的伤不是我造成的。”' }
+        ]
+      },
+      'B_needle': {
+        role: 'B',
+        text: `林默接过话：“沈万山酒里的白色粉末也是镇静剂。周医生，你给陈管家的药，被他倒进了酒里。”\n\n周医生猛地转头看向陈管家。\n\n陈管家脸色煞白，嘴唇发抖：“我……我只是想让他睡着。他逼我太紧了。我想等他睡着再找借条。”\n\n“你放了多少？”\n\n“就……就几片。我磨成粉倒进去的。”\n\n林默叹了口气：“几片不够。你倒了一整瓶。”`,
+        choices: [
+          { label: '提交指认：陈管家', next: 'END_B', accuse: '陈管家' }
+        ]
+      },
+      'END_B': {
+        role: 'B',
+        text: `你提交了指认。陈管家被带走时，回头看了你一眼，眼神里有一种奇怪的释然。\n\n周医生被留下配合调查。林夫人站在楼梯上，面无表情。\n\n你回到自己房间，从抽屉里拿出那枚袖扣。银质的“Z”在灯下微微反光。\n\n窗外的雨终于停了。`,
+        choices: [
+          { label: '重新开始', next: 'B_start' }
+        ]
+      },
+
+      // 公共结局（如果指认了陈管家，两个视角均可到达）
+      'END_COMMON': {
+        role: 'A', // 占位，不会被直接使用
+        text: `陈管家被带走。雨停了。你合上笔记本，走出别墅。`,
+        choices: [{ label: '重新开始', next: 'A_start' }]
+      }
+    };
+
+    // ==================== 状态 ====================
+    let peerConnection = null;
+    let dataChannel = null;
+    let firebaseRef = null;
+    let pollingInterval = null;
+    let isConnected = false;
+    let myId = Math.random().toString(36).substring(2, 8);
+    let remoteId = null;
+    let roomId = '';
+    let currentRole = 'A'; // 默认A，连接后随机或协商
+
+    // 当前玩家视角
+    let myRole = 'A'; // A 或 B
+    let currentSceneKey = 'A_start';
+    let notes = []; // { title, content }
+
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const roomDisplay = document.getElementById('roomDisplay');
+    const resultMessage = document.getElementById('resultMessage');
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const roomInput = document.getElementById('roomInput');
+    const accuseBtn = document.getElementById('accuseBtn');
+    const suspectSelect = document.getElementById('suspectSelect');
+    const storyTextEl = document.getElementById('storyText');
+    const choicesArea = document.getElementById('choicesArea');
+    const noteListEl = document.getElementById('noteList');
+    const storyRoleName = document.getElementById('storyRoleName');
+    const roleTag = document.querySelector('.role-tag');
+
+    // ==================== 剧本渲染 ====================
+    function renderScene(sceneKey) {
+      const scene = scenes[sceneKey];
+      if (!scene) return;
+
+      currentSceneKey = sceneKey;
+      storyTextEl.textContent = scene.text;
+      storyTextEl.scrollTop = 0;
+
+      // 更新角色名
+      if (myRole === 'A') {
+        storyRoleName.textContent = '视角 · 林默';
+        roleTag.textContent = '调查员';
+      } else {
+        storyRoleName.textContent = '视角 · 苏晚';
+        roleTag.textContent = '目击者';
+      }
+
+      // 渲染选项
+      choicesArea.innerHTML = '';
+      if (scene.choices && scene.choices.length) {
+        scene.choices.forEach(choice => {
+          const btn = document.createElement('button');
+          btn.className = 'choice-btn';
+          btn.innerHTML = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+            ${choice.label}
+          `;
+          btn.addEventListener('click', () => {
+            // 如果选项带有 note，则加入背包
+            if (choice.note && !notes.some(n => n.content === choice.note)) {
+              notes.push({ title: choice.label, content: choice.note });
+              renderNotes();
+            }
+            // 如果选项带有 accuse，触发指认
+            if (choice.accuse) {
+              handleAccuse(choice.accuse);
+            }
+            if (choice.next) {
+              renderScene(choice.next);
+            }
+          });
+          choicesArea.appendChild(btn);
+        });
+      }
+    }
+
+    // ==================== 背包 Note ====================
+    function renderNotes() {
+      noteListEl.innerHTML = '';
+      if (notes.length === 0) {
+        noteListEl.innerHTML = `<div class="empty-note">尚未获得任何 Note。<br>推进剧情以收集线索。</div>`;
+        return;
+      }
+      notes.forEach((note, index) => {
+        const card = document.createElement('div');
+        card.className = 'note-card';
+        card.innerHTML = `
+          <div class="note-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="7" width="18" height="14" rx="2" />
+              <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+            ${note.title}
+          </div>
+          <div class="note-preview">${note.content.substring(0, 28)}${note.content.length > 28 ? '…' : ''}</div>
+          <div class="note-detail" id="note-detail-${index}">${note.content}</div>
+        `;
+        card.addEventListener('click', () => {
+          const detail = card.querySelector('.note-detail');
+          const isOpen = detail.classList.contains('open');
+          // 关闭所有
+          document.querySelectorAll('.note-detail.open').forEach(d => d.classList.remove('open'));
+          document.querySelectorAll('.note-card.active').forEach(c => c.classList.remove('active'));
+          if (!isOpen) {
+            detail.classList.add('open');
+            card.classList.add('active');
+          }
+        });
+        noteListEl.appendChild(card);
+      });
+    }
+
+    // ==================== 指认凶手 ====================
+    function handleAccuse(suspect) {
+      const message = { type: 'accusation', suspect, from: myId, role: myRole };
+      if (dataChannel && dataChannel.readyState === 'open') {
+        dataChannel.send(JSON.stringify(message));
+        resultMessage.textContent = `你指认了 ${suspect}。等待对方响应...`;
+      } else {
+        resultMessage.textContent = `你指认了 ${suspect}。但尚未与另一名玩家连接，无法共同验证。`;
+      }
+
+      // 检查是否凶手正确
+      if (suspect === '陈管家') {
+        resultMessage.textContent = `✓ 指认正确！陈管家就是凶手。你们揭开了真相。`;
+      } else {
+        resultMessage.textContent = `✗ 指认错误。再仔细看看线索吧。`;
+      }
+    }
+
+    // 手动指认按钮
+    function manualAccuse() {
+      const suspect = suspectSelect.value;
+      if (!suspect) {
+        alert('请选择你认为的凶手');
+        return;
+      }
+      handleAccuse(suspect);
+    }
+
+    // ==================== WebRTC / Firebase ====================
+    const rtcConfig = {
+      iceServers: [
+        { urls: 'stun:stun.cloudflare.com:3478' },
+        { urls: 'stun:stun.l.google.com:19302' }
+      ]
+    };
+
+    async function firebasePut(path, data) {
+      const url = `${FIREBASE_DB_URL}${path}.json`;
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      if (!res.ok) throw new Error(`Firebase PUT 失败: ${res.status}`);
+      return res.json();
+    }
+
+    async function firebaseGet(path) {
+      const url = `${FIREBASE_DB_URL}${path}.json`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Firebase GET 失败: ${res.status}`);
+      return res.json();
+    }
+
+    async function firebaseDelete(path) {
+      const url = `${FIREBASE_DB_URL}${path}.json`;
+      await fetch(url, { method: 'DELETE' });
+    }
+
+    function startSignalPolling() {
+      if (pollingInterval) clearInterval(pollingInterval);
+      pollingInterval = setInterval(async () => {
+        if (!roomId || !myId) return;
+        try {
+          const allSignals = await firebaseGet(`webrtc_signals/${roomId}`);
+          if (!allSignals) return;
+          for (const [peerId, signals] of Object.entries(allSignals)) {
+            if (peerId === myId) continue;
+            if (signals.offer && !peerConnection) {
+              remoteId = peerId;
+              await handleOffer(signals.offer, peerId);
+              await firebaseDelete(`webrtc_signals/${roomId}/${peerId}/offer`);
+            }
+            if (signals.answer && peerConnection && peerConnection.signalingState === 'have-local-offer') {
+              await peerConnection.setRemoteDescription(new RTCSessionDescription(signals.answer));
+              await firebaseDelete(`webrtc_signals/${roomId}/${peerId}/answer`);
+              remoteId = peerId;
+            }
+            if (signals.ice_candidates) {
+              for (const [candId, candidate] of Object.entries(signals.ice_candidates)) {
+                if (peerConnection && candidate) {
+                  try {
+                    await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+                  } catch (e) {}
+                }
+                await firebaseDelete(`webrtc_signals/${roomId}/${peerId}/ice_candidates/${candId}`);
+              }
+            }
+          }
+        } catch (e) {
+          console.warn('轮询信令出错', e);
+        }
+      }, 1500);
+    }
+
+    async function sendIceCandidate(candidate) {
+      if (!remoteId || !roomId) return;
+      const candId = Date.now() + '-' + Math.random().toString(36).substring(2, 6);
+      await firebasePut(`webrtc_signals/${roomId}/${remoteId}/ice_candidates/${candId}`, candidate.toJSON());
+    }
+
+    async function handleOffer(offer, fromPeerId) {
+      if (peerConnection) return;
+      createPeerConnection(fromPeerId, false);
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+      const answer = await peerConnection.createAnswer();
+      await peerConnection.setLocalDescription(answer);
+      await firebasePut(`webrtc_signals/${roomId}/${fromPeerId}/answer`, {
+        type: answer.type,
+        sdp: answer.sdp
+      });
+    }
+
+    function createPeerConnection(peerId, isInitiator) {
+      if (peerConnection) peerConnection.close();
+      peerConnection = new RTCPeerConnection(rtcConfig);
+
+      peerConnection.onicecandidate = (event) => {
+        if (event.candidate) sendIceCandidate(event.candidate);
+      };
+
+      peerConnection.onconnectionstatechange = () => {
+        if (peerConnection.connectionState === 'connected') {
+          setConnectedUI(true);
+        } else if (peerConnection.connectionState === 'disconnected' || peerConnection.connectionState === 'failed') {
+          setConnectedUI(false);
+        }
+      };
+
+      peerConnection.ondatachannel = (event) => {
+        dataChannel = event.channel;
+        setupDataChannel();
+      };
+
+      if (isInitiator) {
+        dataChannel = peerConnection.createDataChannel('game');
+        setupDataChannel();
+      }
+    }
+
+    function setupDataChannel() {
+      if (!dataChannel) return;
+      dataChannel.onopen = () => {
+        setConnectedUI(true);
+        resultMessage.textContent = '连接成功！你们可以开始讨论剧情，并结合线索。';
+        // 协商角色：如果对方是B，我还是A；简单原则：先连接的一方为A，后为B？
+        // 为了确保两人不同视角，在连接建立后，如果对方说他是A，我就变B，反之亦然。
+        // 这里通过一条简单的消息协商。
+        if (dataChannel.readyState === 'open') {
+          dataChannel.send(JSON.stringify({ type: 'role_announce', role: myRole }));
+        }
+      };
+      dataChannel.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'accusation') {
+            resultMessage.textContent = `对方指认了：${msg.suspect}。等待你的判断...`;
+          } else if (msg.type === 'role_announce') {
+            // 如果对方也是A，则自己变为B
+            if (msg.role === 'A' && myRole === 'A') {
+              myRole = 'B';
+              currentSceneKey = 'B_start';
+              notes = [];
+              renderScene(currentSceneKey);
+              renderNotes();
+              resultMessage.textContent = '角色已自动分配：你为苏晚（视角B）。';
+            } else if (msg.role === 'B' && myRole === 'B') {
+              myRole = 'A';
+              currentSceneKey = 'A_start';
+              notes = [];
+              renderScene(currentSceneKey);
+              renderNotes();
+              resultMessage.textContent = '角色已自动分配：你为林默（视角A）。';
+            }
+          }
+        } catch (e) {}
+      };
+      dataChannel.onclose = () => setConnectedUI(false);
+    }
+
+    async function initiateConnection(targetPeerId) {
+      remoteId = targetPeerId;
+      createPeerConnection(targetPeerId, true);
+      const offer = await peerConnection.createOffer();
+      await peerConnection.setLocalDescription(offer);
+      await firebasePut(`webrtc_signals/${roomId}/${targetPeerId}/offer`, {
+        type: offer.type,
+        sdp: offer.sdp
+      });
+    }
+
+    function setConnectedUI(connected) {
+      isConnected = connected;
+      if (connected) {
+        statusDot.classList.add('online');
+        statusText.textContent = '已连接';
+        connectBtn.style.display = 'none';
+        disconnectBtn.style.display = 'inline-flex';
+      } else {
+        statusDot.classList.remove('online');
+        statusText.textContent = '未连接';
+        connectBtn.style.display = 'inline-flex';
+        disconnectBtn.style.display = 'none';
+      }
+    }
+
+    // ==================== 连接流程 ====================
+    async function connect() {
+      roomId = roomInput.value.trim();
+      if (!roomId) {
+        alert('请输入房间号');
+        return;
+      }
+      if (peerConnection) peerConnection.close();
+      if (dataChannel) dataChannel.close();
+      if (pollingInterval) clearInterval(pollingInterval);
+
+      await firebasePut(`webrtc_signals/${roomId}/${myId}/presence`, { timestamp: Date.now() });
+
+      const allSignals = await firebaseGet(`webrtc_signals/${roomId}`);
+      const otherPeers = Object.keys(allSignals || {}).filter(id => id !== myId && allSignals[id]?.presence);
+
+      if (otherPeers.length > 0) {
+        const target = otherPeers[0];
+        await initiateConnection(target);
+      } else {
+        setConnectedUI(false);
+        resultMessage.textContent = '等待另一位侦探加入...';
+      }
+
+      startSignalPolling();
+      roomDisplay.textContent = `房间: ${roomId}`;
+
+      setInterval(async () => {
+        if (roomId && myId) {
+          await firebasePut(`webrtc_signals/${roomId}/${myId}/presence`, { timestamp: Date.now() });
+        }
+      }, 10000);
+    }
+
+    function disconnect() {
+      if (pollingInterval) clearInterval(pollingInterval);
+      if (peerConnection) { peerConnection.close(); peerConnection = null; }
+      if (dataChannel) { dataChannel.close(); dataChannel = null; }
+      if (roomId && myId) firebaseDelete(`webrtc_signals/${roomId}/${myId}`);
+      setConnectedUI(false);
+      statusText.textContent = '已断开';
+      roomDisplay.textContent = '房间: 无';
+      remoteId = null;
+      resultMessage.textContent = '已断开连接。重新连接以继续游戏。';
+    }
+
+    // ==================== 初始化 ====================
+    function init() {
+      // 默认显示 A 视角
+      myRole = 'A';
+      currentSceneKey = 'A_start';
+      notes = [];
+      renderScene(currentSceneKey);
+      renderNotes();
+      resultMessage.textContent = '输入房间号并点击连接。两位玩家使用相同房间号即可看到不同视角。';
+
+      // 事件
+      connectBtn.addEventListener('click', connect);
+      disconnectBtn.addEventListener('click', disconnect);
+      accuseBtn.addEventListener('click', manualAccuse);
+
+      window.addEventListener('beforeunload', () => {
+        if (roomId && myId) {
+          fetch(`${FIREBASE_DB_URL}webrtc_signals/${roomId}/${myId}.json`, { method: 'DELETE' });
+        }
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
