@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HIV Infection Process – Interactive 3D Explainer</title>
+<link rel="icon" type="image/png" href="zijunlogo.png">
+<link rel="apple-touch-icon" href="zijunlogo.png">
+<style>
+:root{--bg:#0b1220;--panel:#121b2e;--line:#243350;--tx:#e6edf7;--mut:#9fb0cc;--ac:#ff5a6e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+header img{width:44px;height:44px;border-radius:10px;object-fit:contain}
+h1{font-size:20px;margin:0}header p{margin:0;color:var(--mut);font-size:13px}
+main{max-width:1280px;margin:0 auto;padding:18px}
+.grid{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.wrap{position:relative}
+#c3d,#gr{width:100%;display:block;border-radius:10px;background:radial-gradient(ellipse at 50% 40%,#220f1c,#080a14)}
+#c3d{height:580px;touch-action:none}#gr{height:400px;cursor:crosshair}
+.hud{position:absolute;left:10px;bottom:10px;max-width:52%;background:#0a1020d0;border-radius:10px;padding:8px 12px;pointer-events:none;font-size:13px}
+.hud .t{font-weight:700;color:#ff8fa0;font-size:16px}
+#yr{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#000a;border:1px solid #ffa23d;color:#ffd08a;border-radius:12px;padding:6px 16px;font-weight:700;font-size:18px;display:none;pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+button{background:#1b2742;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 13px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--ac)}.chip{font-size:12px;padding:5px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+label{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:8px}
+input[type=range]{accent-color:var(--ac)}#scrub{width:220px}
+h3{margin:22px 0 10px;font-size:17px}
+.pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+.pt{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 46px;position:relative;cursor:pointer;font-size:14px;transition:.2s}
+.pt span{position:absolute;left:10px;top:9px;width:26px;height:26px;border-radius:50%;background:#1b2742;display:grid;place-items:center;font-size:12px;color:var(--ac)}
+.pt.on{border-color:var(--ac);background:#3a1c26;box-shadow:0 0 0 1px var(--ac) inset}
+.pt.on span{background:var(--ac);color:#2a0810}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <img src="zijunlogo.png" alt="Zijun logo" onerror="this.style.display='none'">
+  <div><h1>Explain the HIV infection process <small style="color:var(--mut);font-weight:400">[12m]</small></h1>
+  <p>Dynamic 3D virus-host animation + graph + sound. Drag to rotate, scroll to zoom.</p></div>
+</header>
+<main>
+  <div class="ctl">
+    <button id="play">⏸ Pause</button>
+    <button id="restart">⟲ Restart</button>
+    <label>Speed <input id="spd" type="range" min="0.1" max="3" step="0.1" value="1"><b id="spdv">1.0×</b></label>
+    <label>Time <input id="scrub" type="range" min="0" max="30" step="0.01" value="0"></label>
+    <label><input id="loop" type="checkbox" checked> Loop</label>
+    <label><input id="auto" type="checkbox" checked> Cinematic camera</label>
+    <label><input id="lbl" type="checkbox" checked> Labels</label>
+    <button id="snd">🔇 Sound: off</button>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h2>3D model: HIV entry → reverse transcription → integration → assembly → release</h2>
+      <div class="wrap"><canvas id="c3d"></canvas><div id="yr"></div>
+        <div class="hud"><div class="t" id="ph"></div><div id="cap"></div><div id="st" style="color:#9fe0ff;margin-top:4px"></div></div></div>
+      <div class="legend">
+        <span><i style="background:#e85a6e"></i>HIV envelope</span><span><i style="background:#b8ff5a"></i>gp120 spike</span><span><i style="background:#4aa8ff"></i>CD4 receptor</span><span><i style="background:#ff9a3d"></i>Coreceptor</span>
+        <span><i style="background:#ff5a5a"></i>Viral RNA</span><span><i style="background:#4a8aff"></i>ssDNA</span><span><i style="background:#3ad0ff"></i>Complementary DNA strand</span><span><i style="background:#5aff5a"></i>Reverse transcriptase</span>
+        <span><i style="background:#b070ff"></i>Integrase</span><span><i style="background:#ffe14a"></i>Protease / RNA polymerase</span><span><i style="background:#ffa23d"></i>Provirus / mRNA</span><span><i style="background:#6a7dff"></i>TH cells</span>
+      </div>
+    </div>
+    <div class="card"><h2>Inside the cell &amp; in the body vs time</h2><canvas id="gr"></canvas>
+      <div class="legend"><span><i style="background:#3ad0ff"></i>Viral DNA / provirus</span><span><i style="background:#ffa23d"></i>Viral mRNA</span><span><i style="background:#ff5a6e"></i>New virions in cell</span><span><i style="background:#ffe14a"></i>Free virions (viral load)</span><span><i style="background:#6a7dff"></i>CD4 T-cell count</span><span>Relative levels, schematic. Click/drag to scrub.</span></div></div>
+  </div>
+  <h3>Mark-scheme points <small style="color:var(--mut);font-weight:400">(click a point to jump to that stage)</small></h3>
+  <div class="pts" id="pts"></div>
+</main>
+<footer>Zijun · HIV infection explainer · Schematic model, not to scale</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),T=30,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+const ob=x=>{x=cl(x,0,1);const c=1.70158,d=c+1;return 1+d*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const DNA=t=>ss(9,12.5,t)*(1-ss(23.5,23.7,t)),MRN=t=>ss(15.5,18,t)*(1-ss(23.5,23.7,t)),NEWV=t=>ss(19.5,21,t)*(1-ss(23.5,23.7,t)),
+ FREE=t=>.1+.25*ss(21,23.5,t)+1.15*ss(23.6,29,t),CD4=t=>1-.88*ss(25.3,28.8,t);
+const PH=[[0,1.5,'HIV particles in the bloodstream','inf','HIV targets cells carrying CD4: TH cells and macrophages.'],
+[1.5,4,'gp120 spikes bind CD4 receptors','bind','Surface glycoprotein spikes (gp120) bind specifically to CD4 on the host plasma membrane.'],
+[4,5.5,'Conformational change → coreceptor binding','cor','After docking, gp120 changes shape and binds a coreceptor.'],
+[5.5,7.5,'Envelope fuses with membrane; core enters','fuse','The phospholipid envelope fuses with the plasma membrane; the viral core enters the cell.'],
+[7.5,9,'Protease digests capsid → RNA + enzymes released','cap','Two single-stranded RNA molecules and viral enzymes are freed into the cytoplasm.'],
+[9,11,'Reverse transcription: RNA → ssDNA','rt1','Reverse transcriptase makes single-stranded DNA using viral RNA as template.'],
+[11,12.5,'ssDNA → double-stranded DNA','rt2','The ssDNA is the template for a complementary strand: viral dsDNA.'],
+[12.5,15.5,'Integrase inserts dsDNA → dormant provirus','int','Viral dsDNA joins the host chromosome: a provirus that may stay dormant for 5–12 years.'],
+[15.5,17.5,'Activation: transcription of proviral genes','tr','Host enzymes transcribe the provirus into new viral RNA genomes and viral mRNA.'],
+[17.5,19.5,'Translation on host ribosomes','tl','Viral mRNA is translated into capsid proteins, enzymes and envelope glycoproteins (gp120).'],
+[19.5,21,'Assembly of new virus particles','as','Capsid assembles around viral RNA and enzymes.'],
+[21,23.5,'Macrophage: budding by exocytosis','bud','New virions bud off, taking a piece of host plasma membrane as their envelope.'],
+[23.5,28.5,'TH cell: rupture → infect more T cells','rup','The infected TH cell ruptures, releasing virions that infect more T cells.'],
+[28.5,30.01,'T-cell numbers crash → AIDS','aids','Steep fall in TH cells: immunity fails, opportunistic infections take hold.']];
+const phase=t=>PH.find(p=>t<p[1])||PH[PH.length-1];
+const HL={inf:[],bind:[1],cor:[2],fuse:[3],cap:[4],rt1:[5],rt2:[6],int:[7],tr:[8],tl:[9],as:[10],bud:[11],rup:[12],aids:[12]};
+let t=0,playing=true,speed=1,loop=true,last=performance.now(),dr=0,rt=0;
+[['Virus',0],['Docking',1.5],['Coreceptor',4],['Fusion',5.5],['Capsid',7.5],['Reverse transcription',9],['dsDNA',11],['Integration',12.5],['Transcription',15.5],['Translation',17.5],['Assembly',19.5],['Budding',21],['Rupture',23.5],['AIDS',28.5]].forEach(([l,s])=>{const b=document.createElement('button');b.className='chip';b.textContent=l;b.onclick=()=>{t=s+.02;sync()};$('chips').appendChild(b)});
+const POINTS=[
+["HIV uses its surface glycoprotein spikes (gp120) to bind specifically to CD4 protein receptors on the plasma membrane of TH cells or macrophages",'bind'],
+["After docking onto the CD4 receptor, a conformational change allows HIV to bind to a coreceptor",'cor'],
+["The viral phospholipid envelope fuses with the host cell plasma membrane, allowing the viral core to enter the host cell by endocytosis",'fuse'],
+["Viral protease digests the protein capsid, releasing two single-stranded viral RNA molecules and viral enzymes into the host cytoplasm",'cap'],
+["Reverse transcriptase catalyses reverse transcription to synthesise a single-stranded DNA (ssDNA) using viral RNA as a template",'rt1'],
+["The ssDNA is then used as a template to synthesise a complementary strand, forming viral double-stranded DNA (dsDNA)",'rt2'],
+["Viral integrase incorporates the viral dsDNA into the host cell’s chromosomal DNA, forming a dormant provirus (5–12 years)",'int'],
+["Once activated, the proviral genes are transcribed by host enzymes into new viral RNA genomes and viral mRNA",'tr'],
+["The viral mRNA undergoes translation on host ribosomes to synthesise viral proteins such as capsid proteins, enzymes, and envelope glycoproteins (gp120)",'tl'],
+["The newly synthesised capsid assembles around the viral RNA and enzymes to form new viral particles",'as'],
+["New virus particles leave infected macrophages by exocytosis, budding off with a portion of the host cell plasma membrane as their viral envelope",'bud'],
+["In infected TH cells, HIV exits by rupturing the cell into the bloodstream to infect more T cells, leading to a steep drop in T cells and onset of AIDS",'rup']];
+const cards=POINTS.map(([x,k],i)=>{const e=document.createElement('div');e.className='pt';e.innerHTML=`<span>${i+1}</span>${x}`;e.onclick=()=>{t=PH.find(p=>p[3]==k)[0]+.05;sync()};$('pts').appendChild(e);return e});
+function sync(){$('scrub').value=t}
+$('play').onclick=()=>{playing=!playing;if(playing&&t>=T)t=0;$('play').textContent=playing?'⏸ Pause':'▶ Play'};
+$('restart').onclick=()=>{t=0;playing=true;$('play').textContent='⏸ Pause'};
+$('spd').oninput=e=>{speed=+e.target.value;$('spdv').textContent=speed.toFixed(1)+'×'};
+$('scrub').oninput=e=>t=+e.target.value;$('loop').onchange=e=>loop=e.target.checked;
+/* ---------- sound ---------- */
+let AC=null,snd=false;
+$('snd').onclick=()=>{snd=!snd;if(snd&&!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(snd&&AC.resume)AC.resume();$('snd').textContent=snd?'🔊 Sound: on':'🔇 Sound: off';if(snd)tone(660,.12,'sine',.1)};
+function tone(f,d=.15,type='sine',v=.12,f2=null,dl=0){if(!snd||!AC)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+dl;o.type=type;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);
+ g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.008);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d+.05)}
+const sGulp=()=>tone(220,.18,'sine',.2,520),sDing=()=>{tone(784,.4,'sine',.1);tone(1175,.5,'sine',.08,null,.12)},sBlip=f=>tone(f,.08,'sine',.07,f*1.5),sClunk=()=>tone(180,.15,'square',.08,90),
+ sThump=()=>{tone(90,.45,'sine',.35,38);for(let i=0;i<6;i++)tone(400+Math.random()*900,.1,'sine',.08,150,i*.04)},sTick=f=>tone(f,.03,'square',.03);
+/* ---------- 3D setup ---------- */
+const cv=$('c3d'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);
+cam.position.set(.5,.5,21);cam.lookAt(.5,.3,0);
+scene.add(new THREE.AmbientLight(0x8890b0,.9));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(4,8,8);scene.add(dl);
+const pl1=new THREE.PointLight(0xff4a6e,1.2,30);pl1.position.set(8,4,6);scene.add(pl1);const pl2=new THREE.PointLight(0x4aa8ff,1.1,30);pl2.position.set(-8,-3,6);scene.add(pl2);
+const world=new THREE.Group();world.rotation.set(.1,-.18,0);scene.add(world);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),col=h=>new THREE.Color(h);
+const M=(c,o,e)=>new THREE.MeshPhongMaterial({color:c,transparent:o!=null&&o<1,opacity:o==null?1:o,emissive:e||0,shininess:70});
+const SPH=new THREE.SphereGeometry(1,24,18),CYL=new THREE.CylinderGeometry(.045,.045,1,6),ICO=new THREE.IcosahedronGeometry(1,1);
+function cell(r,c,o,e){const m=new THREE.Mesh(SPH,M(c,o,e));m.userData.r=r;m.scale.setScalar(r);world.add(m);return m}
+function wob(m,ph,a,k){const r=m.userData.r*(k||1);m.scale.set(r*(1+a*Math.sin(rt*3+ph)),r*(1+a*Math.cos(rt*2.6+ph)),r*(1+a*Math.sin(rt*2.2+ph*2)))}
+const fib=(i,n)=>{const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*2.399963;return V(Math.cos(a)*r,y,Math.sin(a)*r)};
+function stud1(par,d,c,tip,len){const g=new THREE.Group(),s=new THREE.Mesh(CYL,M(c));s.scale.set(1,len,1);s.position.y=len/2;g.add(s);const tp=new THREE.Mesh(SPH,M(tip,1,tip));tp.scale.setScalar(.1);tp.position.y=len+.05;g.add(tp);g.position.copy(d);g.quaternion.setFromUnitVectors(UP,d);par.add(g);return g}
+const studs=(par,n,c,tip,len)=>Array.from({length:n},(_,i)=>stud1(par,fib(i,n),c,tip,len));
+function label(txt,c){const k=document.createElement('canvas');k.width=340;k.height=64;const g=k.getContext('2d');g.fillStyle='rgba(10,16,30,.8)';g.fillRect(0,8,340,48);g.font='bold 22px sans-serif';g.textAlign='center';g.fillStyle=c;g.fillText(txt,170,42);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k),depthTest:false,transparent:true}));s.scale.set(3.4,.64,1);world.add(s);return s}
+const lerpV=(a,b,u)=>a.clone().lerp(b,u);
+/* particles */
+const NP=3600,pp=new Float32Array(NP*3),pv=new Float32Array(NP*3),pc=new Float32Array(NP*3),po=new Float32Array(NP*3),pl=new Float32Array(NP),pm=new Float32Array(NP),pg=new Array(NP),psp=new Float32Array(NP);let pi=0;
+const gtex=(()=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.35,'#fffa');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(k)})();
+const pgeo=new THREE.BufferGeometry();pgeo.setAttribute('position',new THREE.BufferAttribute(po,3));const pcol=new Float32Array(NP*3);pgeo.setAttribute('color',new THREE.BufferAttribute(pcol,3));
+const pts=new THREE.Points(pgeo,new THREE.PointsMaterial({size:.4,map:gtex,vertexColors:true,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));pts.frustumCulled=false;world.add(pts);
+for(let i=0;i<NP;i++)pp[i*3+2]=999;
+function emit(x,y,z,vx,vy,vz,c,life,g,sp){const i=pi;pi=(pi+1)%NP;pp[i*3]=x;pp[i*3+1]=y;pp[i*3+2]=z;pv[i*3]=vx;pv[i*3+1]=vy;pv[i*3+2]=vz;pc[i*3]=c.r;pc[i*3+1]=c.g;pc[i*3+2]=c.b;pl[i]=pm[i]=life;pg[i]=g||null;psp[i]=sp||0}
+function rnd3(){const a=Math.random()*6.283,b=Math.random()*2-1,r=Math.sqrt(1-b*b);return V(Math.cos(a)*r,b,Math.sin(a)*r)}
+function burst(p,c,n,sp,life){for(let i=0;i<n;i++){const d=rnd3(),k=sp*(.3+Math.random());emit(p.x,p.y,p.z,d.x*k,d.y*k,d.z*k,c,life*(.6+Math.random()*.6))}}
+const tmp=V(0,0,0);
+function stepParticles(dt){for(let i=0;i<NP;i++){if(pl[i]<=0){po[i*3+2]=999;pcol[i*3]=pcol[i*3+1]=pcol[i*3+2]=0;continue}
+  pl[i]-=dt;const g=pg[i],k=i*3;if(g){g(tmp);const dx=tmp.x-pp[k],dy=tmp.y-pp[k+1],dz=tmp.z-pp[k+2],d=Math.hypot(dx,dy,dz)||1;if(d<.4){pl[i]=0;continue}const s=psp[i],w=Math.min(1,dt*7);pv[k]+=(dx/d*s-pv[k])*w;pv[k+1]+=(dy/d*s-pv[k+1])*w;pv[k+2]+=(dz/d*s-pv[k+2])*w}
+  else{const dm=1-1.3*dt;pv[k]*=dm;pv[k+1]*=dm;pv[k+2]*=dm}
+  pp[k]+=pv[k]*dt;pp[k+1]+=pv[k+1]*dt;pp[k+2]+=pv[k+2]*dt;const f=Math.min(1,pl[i]/pm[i]*2);po[k]=pp[k];po[k+1]=pp[k+1];po[k+2]=pp[k+2];pcol[k]=pc[k]*f;pcol[k+1]=pc[k+1]*f;pcol[k+2]=pc[k+2]*f}
+ pgeo.attributes.position.needsUpdate=true;pgeo.attributes.color.needsUpdate=true}
+const DN=160,dgeo=new THREE.BufferGeometry(),dp=new Float32Array(DN*3);for(let i=0;i<DN;i++){dp[i*3]=(Math.random()-.5)*26;dp[i*3+1]=(Math.random()-.5)*14;dp[i*3+2]=(Math.random()-.5)*8-3}
+dgeo.setAttribute('position',new THREE.BufferAttribute(dp,3));const dust=new THREE.Points(dgeo,new THREE.PointsMaterial({size:.12,map:gtex,color:0xd06a8a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.5}));world.add(dust);
+/* ---------- actors ---------- */
+const HC=V(3.5,.3,0),HR=3.2,NP0=V(4.6,1,0),n0=V(-.944,.33,0).normalize(),CP=HC.clone().addScaledVector(n0,HR),D0=CP.clone().addScaledVector(n0,.87),S0=V(-6.5,1.5,0),CEND=CP.clone().addScaledVector(n0,-1.6);
+const RTz1=V(2.3,.35,0),RTz2=V(2.3,-.5,0),NCa=V(4.0,.9,0),dAS=V(.5,-.86,0).normalize(),AS=HC.clone().addScaledVector(dAS,HR-1);
+const hcell=cell(HR,0x5a78e0,.3,0x0a1030);hcell.position.copy(HC);
+const cd4=studs(hcell,40,0x9fb4ff,0x4aa8ff,.07),cor=studs(hcell,22,0xffd0a0,0xff9a3d,.06);
+const nearCD=cd4.filter((g,i)=>fib(i,40).dot(n0)>.9),nearCo=cor.map((g,i)=>[fib(i,22).dot(n0),g]).sort((a,b)=>b[0]-a[0]).slice(0,2).map(x=>x[1]);
+const gp=Array.from({length:8},()=>stud1(hcell,dAS.clone().add(V((Math.random()-.5)*.5,(Math.random()-.5)*.5,(Math.random()-.5)*.5)).normalize(),0xe8f0a0,0xb8ff5a,.07));
+const nuc=cell(1.1,0x7a5ac0,.28,0x180a30);nuc.position.copy(NP0);
+// host chromosome beads
+function chain(n,c,r,e){return Array.from({length:n},()=>{const m=new THREE.Mesh(SPH,M(c,1,e||0));m.scale.setScalar(r);world.add(m);return m})}
+const Hb=j=>{const a=j/70*6.2832;return NP0.clone().add(V(Math.cos(a)*.8*(1+.15*Math.cos(3*a)),Math.sin(a)*.65,Math.sin(2*a)*.4))},HBd=chain(70,0x6a8aff,.07,0x1a2a66);
+const sd=chain(18,0x4a8aff,.08,0x1a3a88),cd=chain(18,0x3ad0ff,.08,0x0a5a77),rna1=chain(18,0xff5a5a,.07,0x661010),rna2=chain(18,0xff5a5a,.07,0x661010);
+const strand=(i,N,c,len,wave,ph)=>V(c.x+(i/(N-1)-.5)*len,c.y+Math.sin(i*.8+ph)*wave,c.z+Math.cos(i*.8+ph)*wave*.7);
+function setB(m,p,s){m.position.copy(p);m.scale.setScalar(Math.max(.0001,s));m.visible=s>.01}
+// main virus
+const env0=cell(.75,0xe85a6e,.55,0x4a0a18),spk=studs(env0,14,0x9fd060,0xb8ff5a,.32);
+const core0=new THREE.Mesh(new THREE.ConeGeometry(.25,.6,12),M(0xe6e6f0,.85,0x303040));world.add(core0);
+const plates=Array.from({length:10},(_,i)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.03),M(0xe6e6f0,1,0x303040));world.add(m);return{m,d:rnd3()}});
+// enzymes
+const ENZ=[{c:0x5aff5a,r:.14,rna:1,o:V(0,-.25,0)},{c:0x5aff5a,r:.14,rna:2,o:V(.5,.25,0)},{c:0xb070ff,r:.14,rna:1,o:V(-.5,.25,.2)},{c:0xb070ff,r:.14,rna:2,o:V(-.4,-.25,.2)},{c:0xffe14a,r:.12,rna:1,o:V(.3,.3,-.2)},{c:0xffe14a,r:.12,rna:2,o:V(.2,-.3,-.2)}].map(e=>{e.m=new THREE.Mesh(SPH,M(e.c,1,e.c));e.m.scale.setScalar(e.r);world.add(e.m);return e});
+const pol=Array.from({length:3},()=>{const m=new THREE.Mesh(SPH,M(0xffe14a,1,0xffe14a));m.scale.setScalar(.13);world.add(m);return m});
+// ribosomes
+const RB=[];while(RB.length<14){const p=HC.clone().add(V((Math.random()-.5)*5.6,(Math.random()-.5)*5.6,(Math.random()-.5)*2));if(p.distanceTo(HC)<2.6&&p.distanceTo(NP0)>1.5&&p.distanceTo(RTz1)>1.1&&p.distanceTo(AS)>1.1&&p.distanceTo(CEND)>.9){const m=new THREE.Mesh(SPH,M(0xd0a0ff,1,0x402060));m.scale.setScalar(.16);m.position.copy(p);world.add(m);RB.push({m,p})}}
+// virion factory
+function mkV(r,c0){const env=cell(r,c0||0xe85a6e,.55,0x4a0a18),core=new THREE.Mesh(new THREE.ConeGeometry(.33,.8,10),M(0xe6e6f0,.85,0x303040));core.position.y=-.05;env.add(core);
+ const tips=Array.from({length:9},(_,i)=>{const e=new THREE.Mesh(SPH,M(0xb8ff5a,1,0x6aaa20));e.scale.setScalar(.13);e.position.copy(fib(i,9)).multiplyScalar(1.17);env.add(e);return e});return{env,core,tips,r}}
+const tg1=V(.86,.5,0);
+const NV=Array.from({length:6},(_,k)=>{const v=mkV(.62);v.p=AS.clone().addScaledVector(tg1,((k%3)-1)*.85).add(V(0,0,(Math.floor(k/3)-.5)*.9));v.k=k;return v});
+// macrophage + budding
+const MACp=V(-5.5,-4.5,0),mac=cell(2,0xa06bd6,.6,0x2a1050);mac.position.copy(MACp);
+const MDIR=[V(1,.3,.2),V(.8,.7,0),V(.4,.9,.3),V(1,-.3,.3),V(.6,.2,.8),V(.9,.5,-.4)].map(v=>v.normalize());
+const MV=MDIR.map((d,k)=>{const v=mkV(.7,0xa06bd6);v.d=d;v.bs=21+k*.25;v.pn=v.bs+1.3;v.ph=Math.random()*9;return v});
+// bystander T cells
+const BY=[];while(BY.length<14){const p=V((Math.random()-.5)*20,(Math.random()-.5)*14,-2-Math.random()*2);if(Math.hypot(p.x-HC.x,p.y-HC.y)>4.3&&Math.hypot(p.x-MACp.x,p.y-MACp.y)>3.6){const m=cell(.55+Math.random()*.15,0x6a7dff,.85,0x151a55);m.position.copy(p);BY.push({m,p,kt:25.5+BY.length*.22,ph:Math.random()*9})}}
+// decor virions & opportunistic infections
+const DEC=Array.from({length:4},(_,i)=>{const v=mkV(.5);v.h=V(-8+Math.random()*4,-3+Math.random()*7,-1+Math.random()*2);v.ph=Math.random()*9;return v});
+const OI=Array.from({length:8},()=>{const m=new THREE.Mesh(ICO,M(0xb0b070,1,0x40401a));world.add(m);return{m,h:V((Math.random()-.5)*18,(Math.random()-.5)*12,(Math.random()-.5)*3),ph:Math.random()*9}});
+const LB={v:label('HIV (gp120 spikes)','#ffa0b0'),h:label('TH cell (CD4)','#b8c2ff'),n:label('Nucleus','#d0b8ff'),p:label('Provirus','#ffc080'),r:label('Ribosomes','#e0c0ff'),a:label('New virions','#ff9aaa'),m:label('Infected macrophage','#d8b8ff'),by:label('Other T cells','#9fb0ff')};
+/* ---------- events ---------- */
+const EV=[],E=(x,f)=>EV.push([x,f]);let shake=0;
+const cV=col(0xff5a6e),cRn=col(0xff5a5a),cMR=col(0xffa23d),cCp=col(0xeeeeff),cEn=col(0x5aff5a),cGp=col(0xb8ff5a),cPo=col(0xffe14a),cMem=col(0x5a78e0),cDN=col(0x4a8aff);
+const rbp=()=>RB[Math.random()*14|0].p;
+E(.3,()=>tone(110,1,'sine',.12,70));
+E(3.3,()=>{sClunk();burst(CP,cGp,20,2.5,.6)});E(4.2,()=>tone(300,.7,'sawtooth',.05,900));E(4.9,()=>{sDing();burst(CP,col(0xff9a3d),20,2.5,.6)});
+E(5.7,()=>{tone(200,.6,'sine',.15,500);burst(CP,cV,30,3,.8)});E(6.8,sGulp);
+for(let k=0;k<8;k++)E(7.6+k*.15,()=>{burst(CEND,cCp,10,2,.8);sTick(500+k*60)});
+for(let k=0;k<28;k++)E(9+k*.125,()=>sTick(900+(k%4)*100));
+E(12.6,()=>tone(250,.9,'sawtooth',.05,800));E(14,()=>{sClunk();sDing();burst(Hb(33),cMR,30,3,.8);shake=.3});
+E(14.2,()=>tone(200,1.3,'sawtooth',.04,1400));for(let k=0;k<7;k++)E(14.3+k*.17,()=>tone(k%2?500:380,.06,'square',.04));
+E(15.5,()=>tone(300,1,'sine',.08,900));
+for(let k=0;k<30;k++)E(15.6+k*.065,()=>{const p=Hb(33);const r=rbp();if(k%2)emit(p.x,p.y,p.z,0,0,0,cRn,2,o=>o.copy(AS),4.5);else emit(p.x,p.y,p.z,0,0,0,cMR,2,o=>o.copy(r),4.5);if(k%4==0)sBlip(600+k*8)});
+for(let k=0;k<36;k++)E(17.5+k*.055,()=>{const r=RB[k%14].p,c=[cCp,cEn,cGp][k%3];emit(r.x,r.y,r.z,0,0,0,c,2,k%3==2?o=>o.copy(HC).addScaledVector(dAS,HR):o=>o.copy(AS),4.5);if(k%3==0)sBlip(700+(k%7)*60)});
+NV.forEach((v,k)=>E(19.5+k*.2,()=>{burst(v.p,cCp,12,2,.6);sClunk()}));E(20.9,sDing);
+MV.forEach(v=>E(v.pn,()=>{burst(MACp.clone().addScaledVector(v.d,2.8),cV,20,3,.8);sGulp();tone(500,.2,'triangle',.08,250)}));
+E(23.5,()=>{burst(HC,cMem,90,7,1.6);burst(HC,cV,60,6,1.8);shake=1;sThump()});
+BY.forEach(b=>E(b.kt,()=>{burst(b.p,cMem,24,4,.9);burst(b.p,cV,36,3,3.5);sThump()}));
+E(28.6,()=>tone(160,2,'sawtooth',.07,50));
+function fire(a,b){EV.forEach(([x,f])=>{if(a<x&&x<=b)f()})}
+/* ---------- update (deterministic in t) ---------- */
+function update(){
+ const hv=t<23.5;
+ // host cell
+ hcell.visible=hv;wob(hcell,0,.015+.03*ss(22.5,23.5,t),1+.08*ss(22.5,23.5,t));nuc.visible=hv;wob(nuc,1,.02,1);
+ nearCD.forEach(g=>{g.scale.setScalar(1+.8*ss(3,4,t));g.children[1].material.color.setHex(0x4aa8ff).lerp(col(0xb8ff5a),ss(3,4,t))});
+ nearCo.forEach(g=>{g.scale.setScalar(1+1.2*ss(4.4,5,t));g.children[1].material.color.setHex(0xff9a3d).lerp(col(0xffffff),ss(4.4,5,t))});
+ gp.forEach((g,i)=>g.scale.setScalar(.001+ss(17.8+i*.1,18.6+i*.1,t)));
+ // main virus
+ const vp=t<1.5?S0.clone().add(V(Math.sin(rt*1.1)*.4,Math.cos(rt*1.4)*.3,0)):lerpV(S0,D0,ss(1.5,3.6,t));let ep=vp.clone();const f=ss(5.5,6.5,t);
+ if(t>=5.5)ep=lerpV(D0,CP.clone().addScaledVector(n0,.05),ss(5.5,6.3,t));
+ env0.position.copy(ep);env0.quaternion.setFromUnitVectors(UP,n0);env0.scale.set(.75*(1+.9*f),.75*(1-.8*f),.75*(1+.9*f));env0.material.opacity=.55*(1-ss(6.6,7.4,t));env0.visible=t<7.6;
+ spk.forEach(g=>{g.scale.setScalar(1+.25*ss(4,5,t));g.children[1].material.color.setHex(0xb8ff5a).lerp(col(0x3ad0ff),ss(4,5.2,t))});
+ const coreP=t<5.8?vp.clone():lerpV(D0,CEND,ss(5.8,7.4,t));core0.position.copy(coreP);core0.quaternion.setFromUnitVectors(UP,n0.clone().negate());core0.material.opacity=.85*(1-ss(7.6,8.6,t));core0.visible=t<8.8;
+ const pu=ss(7.5,8.6,t);plates.forEach(p=>{const s=pu>0&&pu<1?(1-pu)*1:0;p.m.visible=s>.02;p.m.position.copy(coreP).addScaledVector(p.d,.3+1.3*pu);p.m.scale.setScalar(Math.max(.001,s*1.5));p.m.rotation.x=rt*3});
+ // RNA strands & enzymes
+ const unf=ss(8,9,t),mv=ss(8.2,9.2,t),c1=t<7.4?coreP:lerpV(CEND,RTz1,mv),c2=t<7.4?coreP:lerpV(CEND,RTz2,mv),len=.55+1.15*unf,wv=.12*(1-unf)+.06;
+ rna2.forEach((m,i)=>setB(m,strand(i,18,c2,len,wv,2),hv?(1-ss(12,13,t)):0));
+ rna1.forEach((m,i)=>setB(m,strand(i,18,c1,len,wv,0),hv?(1-ss(11,12.5,t)):0));
+ // ssDNA / complementary strand / dsDNA travel and integration
+ const hel=ss(11,12.5,t),cx=t<12.5?RTz1:lerpV(RTz1,NCa,ss(12.5,13.5,t)),w=ss(13.5,14.3,t),np1=Math.floor(ss(9,11,t)*18+.001),np2=Math.floor(ss(11,12.5,t)*18+.001);
+ const col1=col(0x4a8aff).lerp(col(0xffa23d),ss(13.9,14.5,t)),act=ss(15.5,16,t)*(1-ss(17.5,18,t)),pulse=.25+.15*Math.sin(rt*1.2)+1.1*act*(.6+.4*Math.sin(rt*9));
+ sd.forEach((m,i)=>{const ax=strand(i,18,cx,1.7,.08,0),hh=V(0,Math.cos(i*.7)*.1,Math.sin(i*.7)*.1),off=V(0,.22,0).lerp(hh,hel),p=lerpV(ax.add(off),Hb(24+i),w);setB(m,p,hv&&i<np1?1:0);m.material.color.copy(col1);m.material.emissive.copy(col1).multiplyScalar(t>14.3?pulse:.3)});
+ cd.forEach((m,i)=>{const ax=strand(i,18,cx,1.7,.08,0),hh=V(0,Math.cos(i*.7)*.1,Math.sin(i*.7)*.1),off=V(0,.5,0).lerp(hh.negate(),hel),p=lerpV(ax.add(off),Hb(24+i),w);setB(m,p,hv&&i<np2?(1-ss(13.9,14.3,t)):0)});
+ HBd.forEach((m,j)=>{setB(m,Hb(j),hv?(j>=24&&j<42?1-ss(13.9,14.3,t):1):0)});
+ // enzymes
+ ENZ.forEach((e,idx)=>{const c=e.rna==1?c1:c2;let p=c.clone().add(e.o).add(V(Math.sin(rt*2+idx)*.12,Math.cos(rt*2.3+idx)*.12,0)),s=1;
+  if(idx==0&&t>9){const pr=t<11?ss(9,11,t):1,i=Math.floor(clamp01(t<11?pr:ss(11,12.5,t))*17);p=sd[i].position.clone().add(V(0,t<11?.12:.18,0));if(t>12.5)p=cx.clone().add(V(0,.3,0))}
+  if(idx==2&&t>12.5){p=lerpV(cx.clone().add(V(0,-.3,0)),Hb(33),ss(12.5,14,t));s=1-ss(14.2,14.6,t)}
+  if(e.c==0xffe14a)s=1-ss(9,9.8,t);if(idx==1||idx==3)s=1-ss(12.5,13.5,t);if(idx==0&&t>14)s=1-ss(14,14.6,t);
+  e.m.position.copy(p);e.m.scale.setScalar(Math.max(.001,e.r*s));e.m.visible=hv&&s>.01});
+ pol.forEach((m,q)=>{const a=ss(15.5,16,t)*(1-ss(17.5,18,t));m.visible=hv&&a>.02;m.scale.setScalar(.13*a+.001);m.position.copy(Hb(24+Math.floor((t*6+q*6)%18)))});
+ RB.forEach((r,i)=>{const g=ss(17.5,18,t)*(1-ss(19.5,20,t));r.m.visible=hv;r.m.material.emissive.setRGB(.25+.6*g*(.5+.5*Math.sin(rt*10+i)),.12+.2*g,.38+.4*g);r.m.scale.setScalar(.16*(1+.4*g*Math.sin(rt*8+i)))});
+ // new virions inside
+ NV.forEach((v,k)=>{let p=v.p.clone().add(V(Math.sin(rt*2+k)*.08,Math.cos(rt*2.3+k)*.08,0)),s=1,ev=ss(20.2+k*.1,21.1,t),cs=ob((t-(19.5+k*.2))/.5);
+  if(t>=23.5){const b=BY[k],ar=b.kt-.08,u=ss(23.55+k*.02,ar,t);p=lerpV(v.p,b.p,u);p.y+=Math.sin(Math.PI*u)*1.6;s=t<ar?1:0}else if(t<19.5)s=0;
+  v.env.position.copy(p);v.env.userData.r=Math.max(.001,.62*s*(.5+.5*ev+(t>=23.5?.5:0)));v.env.scale.setScalar(v.env.userData.r);v.env.material.opacity=.55*Math.max(ev,t>=23.5?1:0)+.05;v.env.visible=s>.01&&t>19.4;v.core.scale.setScalar(.001+cs);v.tips.forEach(e=>e.scale.setScalar(.001+.13*ev))});
+ // macrophage & budding
+ let bump=0;MV.forEach(v=>{const x=(t-v.pn)/.25;bump+=.08*Math.exp(-x*x)});mac.position.copy(MACp);wob(mac,2,.04+bump,1);
+ MV.forEach(v=>{const u=ss(v.bs,v.pn,t),mr=2;let p=MACp.clone().addScaledVector(v.d,mr+.45*u),s=.001+u;
+  if(t>=v.pn)p=MACp.clone().addScaledVector(v.d,mr+.45+1.1*(t-v.pn)*.5).add(V(Math.sin(rt+v.ph)*.2,Math.cos(rt*1.2+v.ph)*.2,0)).add(V(.0,.0,0));
+  v.env.position.copy(p);v.env.userData.r=.7*s;v.env.scale.setScalar(Math.max(.001,.7*s));v.env.material.color.setHex(0xa06bd6).lerp(col(0xe85a6e),ss(v.bs+.5,v.pn,t));v.env.visible=t>=v.bs;v.core.scale.setScalar(.001+ss(v.bs+.4,v.pn,t));v.tips.forEach(e=>e.scale.setScalar(.001+.13*ss(v.pn-.3,v.pn+.2,t)))});
+ // bystanders
+ BY.forEach(b=>{const vis=t<b.kt;b.m.visible=vis;if(vis){b.m.userData.r=.6*(1+.05*Math.sin(rt*2+b.ph))*(1-.3*ss(b.kt-.5,b.kt,t));b.m.scale.setScalar(b.m.userData.r);b.m.position.copy(b.p).add(V(Math.sin(rt*.7+b.ph)*.2,Math.cos(rt*.9+b.ph)*.2,0))}});
+ DEC.forEach(v=>{v.env.position.copy(v.h).add(V(Math.sin(rt*.6+v.ph)*.6,Math.cos(rt*.8+v.ph)*.5,0));v.env.rotation.y=rt*.5;v.env.scale.setScalar(.5);v.core.scale.setScalar(1);v.tips.forEach(e=>e.scale.setScalar(.13))});
+ OI.forEach(o=>{const s=ss(28.4,29,t);o.m.visible=s>.01;o.m.scale.setScalar(.3*s+.001);o.m.position.copy(o.h).add(V(Math.sin(rt*.8+o.ph)*.6,Math.cos(rt+o.ph)*.5,0));o.m.rotation.x=rt});
+ // dormancy overlay
+ const y=$('yr'),dm=t>14.2&&t<15.6;y.style.display=dm?'block':'none';if(dm)y.textContent='⏳ Dormant provirus… year '+Math.round(ss(14.2,15.4,t)*8)+' (5–12 years)';
+ const on=$('lbl').checked;
+ LB.v.visible=on&&t<7;LB.v.position.copy(env0.position).add(V(0,1.6,0));LB.h.visible=on&&hv;LB.h.position.copy(HC).add(V(0,HR+.8,0));LB.n.visible=on&&hv&&t>11;LB.n.position.copy(NP0).add(V(0,1.8,0));
+ LB.p.visible=on&&hv&&t>14.3;LB.p.position.copy(Hb(33)).add(V(.5,.6,0));LB.r.visible=on&&hv&&t>17.4&&t<20;LB.r.position.copy(RB[0].p).add(V(0,.9,0));LB.a.visible=on&&hv&&t>20.3;LB.a.position.copy(AS).add(V(0,-1.6,0));
+ LB.m.visible=on;LB.m.position.copy(MACp).add(V(0,2.8,0));LB.by.visible=on&&t>24&&t<28;LB.by.position.copy(BY[8].p).add(V(0,1.2,0));
+ pl1.intensity=1.1+.5*Math.sin(rt*1.3)}
+const clamp01=x=>Math.max(0,Math.min(1,x));
+let userY=0,drag=false,px=0,py=0,uX=0;cv.onpointerdown=e=>{drag=true;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=false;
+cv.onpointermove=e=>{if(!drag)return;userY+=(e.clientX-px)*.008;uX=cl(uX+(e.clientY-py)*.005,-.5,.6);px=e.clientX;py=e.clientY};
+let zoom=21;cv.addEventListener('wheel',e=>{e.preventDefault();zoom=cl(zoom+e.deltaY*.014,10,34)},{passive:false});
+const gr=$('gr'),gx=gr.getContext('2d');
+function fit(){const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(2,devicePixelRatio);renderer.setPixelRatio(r);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();gr.width=gr.clientWidth*r;gr.height=gr.clientHeight*r}
+new ResizeObserver(fit).observe(cv);fit();window.addEventListener('resize',fit);
+/* graph */
+const PL=40,PR=12,PT=24,PB=34;
+function drawGraph(){const r=gr.width/gr.clientWidth,W=gr.width,H=gr.height,L=PL*r,R=W-PR*r,Tp=PT*r,Bt=H-PB*r,X=x=>L+x/T*(R-L),Y=v=>Bt-v/1.5*(Bt-Tp);gx.clearRect(0,0,W,H);gx.font=`${11*r}px system-ui`;
+ const cols=['#1a2a44','#1f2a40','#2a2540','#2e2048','#2a2a40','#1b2a50','#1b3050','#3a2a18','#3a2418','#2a1f3d','#3a2030','#2e1a40','#3a1c26','#3a1018'];
+ PH.forEach((p,i)=>{gx.fillStyle=cols[i];gx.globalAlpha=.7;gx.fillRect(X(p[0]),Tp,X(Math.min(T,p[1]))-X(p[0]),Bt-Tp);gx.globalAlpha=1});
+ gx.textAlign='center';gx.fillStyle='#ffc080';gx.fillText('Dormant',X(14.85),Tp-8*r);gx.fillStyle='#ff8fa0';gx.fillText('AIDS',X(29.2),Tp-8*r);
+ gx.strokeStyle='#243350';gx.fillStyle='#9fb0cc';gx.textAlign='right';gx.lineWidth=r;[0,.5,1,1.5].forEach(v=>{const y=Y(v);gx.beginPath();gx.moveTo(L,y);gx.lineTo(R,y);gx.stroke();gx.fillText(v,L-5*r,y+4*r)});
+ gx.textAlign='center';gx.fillText('Time (schematic)',(L+R)/2,H-5*r);[0,5,10,15,20,25,30].forEach(x=>gx.fillText(x,X(x),Bt+14*r));
+ [[DNA,'#3ad0ff'],[MRN,'#ffa23d'],[NEWV,'#ff5a6e'],[FREE,'#ffe14a'],[CD4,'#6a7dff']].forEach(([f,c])=>{gx.beginPath();for(let i=0;i<=320;i++){const x=i/320*T;i?gx.lineTo(X(x),Y(f(x))):gx.moveTo(X(x),Y(f(x)))}gx.strokeStyle=c+'55';gx.lineWidth=2*r;gx.stroke();
+  gx.beginPath();for(let i=0;i<=320;i++){const x=Math.min(t,i/320*T);i?gx.lineTo(X(x),Y(f(x))):gx.moveTo(X(x),Y(f(x)))}gx.strokeStyle=c;gx.lineWidth=3*r;gx.stroke();gx.fillStyle=c;gx.beginPath();gx.arc(X(t),Y(f(t)),5*r,0,7);gx.fill()});
+ gx.strokeStyle='#ffffff44';gx.beginPath();gx.moveTo(X(t),Tp);gx.lineTo(X(t),Bt);gx.stroke()}
+let gd=false;const gt=e=>{const rc=gr.getBoundingClientRect();t=cl((e.clientX-rc.left-PL)/(rc.width-PL-PR)*T,0,T);sync()};
+gr.onpointerdown=e=>{gd=true;gr.setPointerCapture(e.pointerId);gt(e)};gr.onpointermove=e=>gd&&gt(e);gr.onpointerup=()=>gd=false;
+/* loop */
+function frame(now){dr=Math.min(.05,(now-last)/1000);last=now;rt=now/1000;const dt=playing?dr*speed:0;
+ if(playing){const a=t;t+=dt;if(t>=T){if(loop){t=0}else{t=T;playing=false;$('play').textContent='▶ Play'}}else fire(a,t);$('scrub').value=t}
+ update();stepParticles(dr*(playing?speed:.15));
+ const auto=$('auto').checked;world.rotation.y=-.18+userY+(auto?.28*Math.sin(rt*.25):0);world.rotation.x=.1+uX+(auto?.05*Math.sin(rt*.31):0);
+ const z=zoom-(auto?1.5*ss(2,3.5,t)*(1-ss(7,8,t))+1.5*ss(12.5,13.5,t)*(1-ss(15,16,t)):0)+(auto?5*ss(23.3,24.5,t)*(1-ss(29,30,t)):0);shake*=1-Math.min(1,dr*3);cam.position.set(.5+Math.sin(rt*60)*shake*.25,.5+Math.cos(rt*53)*shake*.25,z);
+ dust.rotation.y=rt*.02;
+ const p=phase(t);$('ph').textContent=p[2];$('cap').textContent=p[4];$('st').textContent='Viral DNA '+Math.round(DNA(t)*100)+'%  ·  mRNA '+Math.round(MRN(t)*100)+'%  ·  Free virions '+Math.round(FREE(t)*100)+'%  ·  CD4 T cells '+Math.round(CD4(t)*100)+'%';
+ const on=HL[p[3]]||[];cards.forEach((c,i)=>c.classList.toggle('on',on.includes(i+1)));
+ renderer.render(scene,cam);drawGraph();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
